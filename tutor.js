@@ -254,6 +254,18 @@
       const s = Math.round(k * 360); txt(g, Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), 180, 296, { s: 44, w: 800, f: 'Montserrat, sans-serif' }); txt(g, 'Estación 2 de 5', 180, 340, { s: 13, w: 600, c: MUT }); if (k < .17) txt(g, '🔔 queda 1 minuto', 180, 470, { s: 15, w: 700, c: AMB }); } }
   ] };
 
+  /* la voz más natural que tenga el móvil: primero las «premium/mejoradas/naturales», luego las de España */
+  let VBEST = null;
+  const bestVoice = () => { if (VBEST) return VBEST; const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || []; if (!vs.length) return null;
+    const score = v => { const n = (v.name || '') + ' ' + (v.voiceURI || ''); let s = 0;
+      if (/^es[-_]ES/i.test(v.lang)) s += 40; else if (/^es/i.test(v.lang)) s += 25; else return -1;
+      if (/premium/i.test(n)) s += 60; if (/enhanced|mejorad|natural|neural|online/i.test(n)) s += 45; if (/siri/i.test(n)) s += 35; if (/google/i.test(n)) s += 20;
+      if (/m[oó]nica|marisol|elvira|alvaro|álvaro|jorge|helena|lucia|lucía/i.test(n)) s += 10;
+      if (/eloquence|compact|grandma|grandpa|abuel|rocko|shelley|flo|reed|sandy|eddy|bad news|bells|bubbles|jester|organ|superstar|trinoids|whisper|zarvox|albert|boing|cellos|wobble|good news|hysterical/i.test(n)) s -= 80;
+      if (v.localService === false) s += 5; return s; };
+    VBEST = vs.map(v => [score(v), v]).filter(x => x[0] >= 0).sort((a, b) => b[0] - a[0])[0]?.[1] || null; return VBEST; };
+  if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.('voiceschanged', () => { VBEST = null; bestVoice(); }); }
+
   /* ---------- reproductor ---------- */
   let cur = null;
   function open(id) {
@@ -262,14 +274,14 @@
       <div class="tut-top"><div class="tut-bars">${T.s.map(() => '<i><b></b></i>').join('')}</div><div class="tut-h"><span>Cómo se usa · <b>${T.n}</b></span><button type="button" class="tut-x" aria-label="Cerrar">✕</button></div></div>
       <div class="tut-stage"><canvas width="360" height="600"></canvas><button type="button" class="tut-prev" aria-label="Anterior"></button><button type="button" class="tut-next" aria-label="Siguiente"></button></div>
       <p class="tut-cap"></p>
-      <div class="tut-ctl"><button type="button" class="tut-b" data-a="prev">‹</button><button type="button" class="tut-b big" data-a="play">❚❚</button><button type="button" class="tut-b" data-a="next">›</button><button type="button" class="tut-b" data-a="voice">🔊 Voz</button></div></div>`;
+      <div class="tut-ctl"><button type="button" class="tut-b" data-a="prev">‹</button><button type="button" class="tut-b big" data-a="play">❚❚</button><button type="button" class="tut-b" data-a="next">›</button><button type="button" class="tut-b" data-a="voice">🔊 Voz</button></div><p class="tut-hint">¿La voz suena a robot? En el iPhone: Ajustes › Accesibilidad › Contenido leído › Voces › Español (España) y descarga una voz «mejorada». La app la usará sola.</p></div>`;
     document.body.appendChild(w); document.documentElement.classList.add('tut-open');
     const cv = w.querySelector('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = 360 * dpr; cv.height = 600 * dpr; const g = cv.getContext('2d');
     const bars = [...w.querySelectorAll('.tut-bars b')], cap = w.querySelector('.tut-cap');
     let i = 0, t = 0, last = performance.now(), playing = true, voice = true, raf = 0, end = false;
     try { voice = localStorage.getItem('tut-voz') !== '0'; } catch (e) { }
     const vb = w.querySelector('[data-a=voice]'), pb = w.querySelector('[data-a=play]');
-    const sayNow = () => { if (!window.speechSynthesis) return; speechSynthesis.cancel(); if (!voice || !playing) return; const u = new SpeechSynthesisUtterance(T.s[i].cap); u.lang = 'es-ES'; u.rate = 1.02; const v = speechSynthesis.getVoices().find(v => /^es(-|_)ES/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^es/i.test(v.lang)); if (v) u.voice = v; speechSynthesis.speak(u); };
+    const sayNow = () => { if (!window.speechSynthesis) return; speechSynthesis.cancel(); if (!voice || !playing) return; const u = new SpeechSynthesisUtterance(T.s[i].cap); u.lang = 'es-ES'; u.rate = .96; u.pitch = 1; const v = bestVoice(); if (v) u.voice = v; speechSynthesis.speak(u); };
     const setUI = () => { vb.textContent = voice ? '🔊 Voz' : '🔇 Sin voz'; vb.classList.toggle('off', !voice); pb.textContent = end ? '↺' : playing ? '❚❚' : '▶'; };
     const go = n => { end = false; i = Math.max(0, Math.min(T.s.length - 1, n)); t = 0; cap.textContent = T.s[i].cap; bars.forEach((b, k) => b.style.width = k < i ? '100%' : '0%'); sayNow(); setUI(); };
     const frame = now => { const dt = Math.min(.1, (now - last) / 1000); last = now; if (playing && !end) t += dt; const S = T.s[i], dur = S.d;
