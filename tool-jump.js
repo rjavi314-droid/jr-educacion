@@ -5,7 +5,7 @@
   const G = 9.81, ms = v => v == null ? '—' : Math.round(v * 1000) + ' ms', cm = v => v == null ? '—' : (v * 100).toFixed(1).replace('.', ',') + ' cm';
   const MODES = { cmj: ['CMJ', 'con contramovimiento'], sj: ['Squat jump', 'desde parado abajo'], dj: ['Drop jump', 'caída del cajón · RSI'], one: ['A una pierna', 'asimetría'] };
   T.jump = { title: 'Medidor de salto', mount(el) {
-    let GY = 1, THR = .02, mode = 'cmj', slow = 1, fps = 30, M = { to: null, ld: null, c0: null }, busy = false, url = null, ser = null;
+    let SCAN = null, GY = 1, THR = .02, mode = 'cmj', slow = 1, fps = 30, M = { to: null, ld: null, c0: null }, busy = false, url = null, ser = null;
     el.innerHTML = `
     <div class="seg seg4" id="j-m">${Object.entries(MODES).map(([k, [n, d]]) => `<button type="button" data-k="${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
     <div class="tip"><b>Cómo grabar.</b> Móvil quieto en el suelo o a la altura del tobillo, a 2–3 m, viendo bien los pies. Mejor a <b>60 fps</b> (Ajustes › Cámara › Grabar vídeo) o en cámara lenta. Manos en la cintura, sin doblar las rodillas en el aire.</div>
@@ -30,7 +30,8 @@
     $('#j-slow').addEventListener('change', e => { slow = +e.target.value; calc(); });
     const ui = () => { $('#j-mc0').hidden = mode !== 'dj'; $('#j-ctw').hidden = $('#j-rsiw').hidden = mode !== 'dj'; $('#j-side').hidden = mode !== 'one'; };
     seg(); ui(); hist();
-    const seek = t => new Promise(r => { let d = false; const f = () => { if (d) return; d = true; vid.removeEventListener('seeked', f); r(); }; vid.addEventListener('seeked', f); vid.currentTime = Math.max(0, Math.min(vid.duration - .001, t)); setTimeout(f, 1500); });
+    setTimeout(() => PK.get(1).catch(() => { }), 300); // la IA se carga mientras grabas
+    const seek = t => new Promise(r => { let d = false; const f = () => { if (d) return; d = true; vid.removeEventListener('seeked', f); r(); }; vid.addEventListener('seeked', f); vid.currentTime = Math.max(0, Math.min(vid.duration - .001, t)); setTimeout(f, 700); });
     const show = async t => { await seek(t); draw(); };
     $('#j-file').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; e.target.value = ''; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f); vid.src = url; M = { to: null, ld: null, c0: null }; ser = null; $('#j-out').hidden = true; $('#j-st').textContent = 'Cargando vídeo…';
       vid.addEventListener('loadeddata', async () => { const s = Math.min(1, 960 / Math.max(vid.videoWidth, vid.videoHeight)); cv.width = Math.round(vid.videoWidth * s); cv.height = Math.round(vid.videoHeight * s); $('#j-seek').max = vid.duration; fps = await measureFps(); analyze(); }, { once: true }); });
@@ -46,10 +47,11 @@
       busy = true; const pr = $('#j-prog'), bar = pr.firstElementChild; pr.hidden = false;
       try {
         $('#j-st').textContent = PK.ready() ? 'Buscando el salto…' : 'Cargando la IA (solo la primera vez)…'; await PK.get(1);
-        const dur = vid.duration, step = Math.max(1 / fps, dur / 300); const pts = [];
-        await PK.detect(vid, { reset: true, smooth: true });
-        for (let t = 0, i = 0; t < dur - .01; t += step, i++) { await seek(t); const L = await PK.detect(vid); pts.push({ t, L }); bar.style.width = (100 * t / dur).toFixed(0) + '%'; if (i % 3 === 0) { draw(L); $('#j-st').textContent = `Analizando… ${Math.round(100 * t / dur)} %`; } }
-        ser = pts; autoMarks(); if (M.to != null) await refine(); pr.hidden = true;
+        const dur = vid.duration; let k = 0;
+        const pts = await PK.scanVideo(vid, { fps: Math.min(60, fps), every: fps > 40 ? 2 : 1, maxDim: 480,
+          onFrame: (c, L) => { if (k++ % 4 === 0) { cx.drawImage(c, 0, 0, cv.width, cv.height); if (L) PK.skeleton(cx, L, cv.width, cv.height, null, Math.max(1, cv.width / 420) * .8); } },
+          onProgress: p => { bar.style.width = (100 * p).toFixed(0) + '%'; $('#j-st').textContent = `Buscando el salto… ${Math.round(100 * p)} %`; } });
+        ser = pts; SCAN = pts; autoMarks(); if (M.to != null) await refine(); pr.hidden = true;
         $('#j-out').hidden = false; $('#j-st').textContent = M.to != null && M.ld != null ? `Salto encontrado (${fps} fps). Revisa los fotogramas de despegue y aterrizaje.` : 'No he encontrado el salto solo: marca el despegue y el aterrizaje a mano.';
         await show(M.to ?? 0);
       } catch (e) { $('#j-st').textContent = 'Error: ' + e.message; pr.hidden = true; }
@@ -72,17 +74,23 @@
       const valid = segs.filter(([a, b]) => ser[b].t - ser[a].t > .12 && a > 0);
       let fl = null;
       if (mode === 'dj') { // el vuelo que sigue al primer contacto tras la caída
-        if (valid.length >= 2) { fl = valid[1]; M.c0 = ser[valid[0][1]].t; } else M.c0 = null;
+        // caída (en el aire o sobre el cajón) → contacto corto en el suelo → vuelo
+        const air2 = segs.filter(([a, b]) => ser[b].t - ser[a].t > .12); M.c0 = null;
+        for (let i = 0; i < air2.length - 1; i++) { const ct = ser[air2[i + 1][0]].t - ser[air2[i][1]].t; if (ct > .05 && ct < .9) { M.c0 = ser[air2[i][1]].t; fl = air2[i + 1]; break; } }
       } else fl = valid.sort((x, y) => (ser[y[1]].t - ser[y[0]].t) - (ser[x[1]].t - ser[x[0]].t))[0] || null;
       if (fl) { M.to = ser[fl[0]].t; M.ld = ser[fl[1]].t; } else { M.to = M.ld = null; }
       marks(); calc();
     }
     // refina al fotograma exacto con la IA, a la frecuencia real del vídeo
     async function refine() {
-      const fr = 1 / fps, lim = GY - THR * .6;
-      const footY = async t => { await seek(t); const L = await PK.detect(vid); return L ? Math.max(L[29].y, L[30].y, L[31].y, L[32].y) : null; };
-      const scan = async (t0, wantAir) => { for (let k = -5; k <= 4; k++) { const t = t0 + k * fr; if (t < 0) continue; const y = await footY(t); if (y == null) continue; if ((y < lim) === wantAir) return t; } return t0; };
-      try { $('#j-st').textContent = 'Afinando al fotograma…'; M.to = await scan(M.to, true); M.ld = await scan(M.ld, false); if (M.c0 != null) M.c0 = await scan(M.c0, false); } catch (e) { }
+      const lim = GY - THR * .6;
+      // afina con los fotogramas ya capturados (sin saltos de vídeo): mira los vecinos del punto encontrado
+      if (SCAN && SCAN.shots) {
+        const sh = SCAN.shots, near = t => { let b = 0; for (let i = 0; i < sh.length; i++) if (Math.abs(sh[i].t - t) < Math.abs(sh[b].t - t)) b = i; return b; };
+        const fy = async i => { const L = await PK.detectShot(SCAN, i); return L ? Math.max(L[29].y, L[30].y, L[31].y, L[32].y) : null; };
+        const scan = async (t0, wantAir) => { const c = near(t0); for (let i = Math.max(0, c - 3); i <= Math.min(sh.length - 1, c + 2); i++) { const y = await fy(i); if (y != null && (y < lim) === wantAir) return sh[i].t; } return t0; };
+        try { $('#j-st').textContent = 'Afinando al fotograma…'; M.to = await scan(M.to, true); M.ld = await scan(M.ld, false); if (M.c0 != null) M.c0 = await scan(M.c0, false); } catch (e) { }
+      }
       marks(); calc(); await show(M.to); $('#j-st').textContent = `Salto encontrado (${fps} fps). Revisa los fotogramas de despegue y aterrizaje.`;
     }
     function marks() { el.querySelectorAll('.mk').forEach(b => { const v = M[b.dataset.m]; b.querySelector('b').textContent = v == null ? '—' : v.toFixed(3).replace('.', ',') + ' s'; b.classList.toggle('set', v != null); }); }

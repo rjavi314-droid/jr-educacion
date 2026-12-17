@@ -49,6 +49,7 @@
     el.querySelector('#v-pre').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; preset = b.dataset.k; if (!PRESETS[preset].views.includes('side') && view === 'side') view = 'front'; refresh(); if (frames.length && !busy) { compute(); } });
     el.querySelector('#v-view').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; view = b.dataset.k; refresh(); if (frames.length && !busy) compute(); });
     refresh();
+    setTimeout(() => PK.get(1).catch(() => { }), 300); // la IA se carga mientras grabas
 
     const seek = t => new Promise(r => { let done = false; const f = () => { if (done) return; done = true; vid.removeEventListener('seeked', f); r(); }; vid.addEventListener('seeked', f); vid.currentTime = t; setTimeout(f, 1500); });
     const fit = () => { W = vid.videoWidth || 640; H = vid.videoHeight || 360; const s = Math.min(1, 960 / Math.max(W, H)); cv.width = Math.round(W * s); cv.height = Math.round(H * s); };
@@ -68,18 +69,13 @@
         st(PK.ready() ? 'Preparando…' : 'Cargando la IA de esqueleto (solo la primera vez, unos segundos)…');
         await PK.get(1);
         const dur = vid.duration; if (!isFinite(dur) || dur <= 0) throw new Error('vídeo sin duración');
-        const fps = Math.min(preset === 'land' ? 30 : 15, (preset === 'land' ? 600 : 420) / dur), n = Math.max(2, Math.floor(dur * fps));
-        frames = []; vid.pause();
-        await PK.detect(vid, { reset: true, smooth: true });
-        for (let i = 0; i <= n; i++) {
-          const t = Math.min(dur - 0.02, i / fps); await seek(t);
-          const L = await PK.detect(vid); frames.push({ t, L });
-          if (i % 2 === 0) { drawFrame(frames.length - 1, true); }
-          bar.style.width = (100 * i / n).toFixed(1) + '%'; st(`Detectando el esqueleto… ${i + 1} de ${n + 1}`);
-        }
+        frames = []; let k = 0;
+        frames = await PK.scanVideo(vid, { fps: preset === 'land' ? 20 : 10, maxDim: 480,
+          onFrame: (c, L) => { if (k++ % 3 === 0) { cx.drawImage(c, 0, 0, cv.width, cv.height); if (L) PK.skeleton(cx, L, cv.width, cv.height, null, Math.max(1, cv.width / 420)); $('#v-out').hidden = false; } },
+          onProgress: (p) => { bar.style.width = (100 * p).toFixed(0) + '%'; st(`Analizando el movimiento… ${Math.round(100 * p)} %`); } });
         const okN = frames.filter(f => f.L).length;
         if (okN < frames.length * .4) { const msg = PK.framing(frames.find(f => f.L)?.L); st('No se ve bien a la persona. ' + (msg || 'Graba con el cuerpo entero dentro, buena luz y fondo despejado.')); return; }
-        compute(); bar.style.width = '100%'; prog.hidden = true;
+        $('#v-out').hidden = true; compute(); bar.style.width = '100%'; prog.hidden = true;
       } catch (e) { st('Error: ' + e.message); prog.hidden = true; }
       finally { busy = false; }
     }
