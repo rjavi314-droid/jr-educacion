@@ -63,6 +63,20 @@
     setTimeout(() => { if (!shots.length && !pend) { done = true; vid.pause(); res(null); } }, 3500); // no llegan fotogramas: plan B
     const wd = setInterval(() => { if (done) { clearInterval(wd); return; } if (!held && performance.now() - lastFrame > 6000) { clearInterval(wd); finish(); } }, 1000);
   });
+  /* Abre un vídeo de forma fiable en iPhone: el vídeo debe estar VISIBLE y, en iOS, no carga datos hasta que se reproduce.
+     Resuelve cuando ya hay imagen; lanza un error claro si el formato no se puede abrir. */
+  PK.loadVideo = (vid, url) => new Promise((res, rej) => {
+    let ok = false; const done = () => { if (ok) return; ok = true; clearTimeout(to); try { vid.pause(); } catch (e) { } vid.currentTime = 0; res(); };
+    const fail = m => { if (ok) return; ok = true; clearTimeout(to); rej(new Error(m)); };
+    vid.muted = true; vid.playsInline = true; vid.setAttribute('playsinline', ''); vid.setAttribute('webkit-playsinline', ''); vid.preload = 'auto';
+    vid.addEventListener('error', () => fail('No se pudo abrir el vídeo. Si lo grabaste en 4K o HDR, prueba en Ajustes › Cámara › Formatos › «Más compatible».'), { once: true });
+    vid.addEventListener('loadedmetadata', () => { const p = vid.play(); if (p && p.catch) p.catch(() => { }); }, { once: true });
+    ['loadeddata', 'canplay', 'playing', 'timeupdate'].forEach(ev => vid.addEventListener(ev, () => { if (vid.readyState >= 2 && vid.videoWidth) done(); }, { once: true }));
+    if (vid.requestVideoFrameCallback) vid.requestVideoFrameCallback(() => { if (vid.videoWidth) done(); });
+    const to = setTimeout(() => { if (vid.videoWidth && vid.duration) done(); else fail('El vídeo no termina de cargar. Ciérralo y vuelve a elegirlo, o grábalo más corto (10–15 s).'); }, 12000);
+    vid.src = url; vid.load();
+  });
+
   PK.shotImg = (() => { const cache = new Map(); return async (scan, i) => { const k = scan.shots[i]; if (!k) return null; if (cache.has(k)) return cache.get(k); const p = createImageBitmap(k.b); cache.set(k, p); if (cache.size > 40) { const f = cache.keys().next().value; const old = cache.get(f); cache.delete(f); old.then(b => b.close && b.close()); } return p; }; })();
   PK.detectShot = async (scan, i) => { const s = scan.shots && scan.shots[i]; if (!s) return null; const c = Object.assign(document.createElement('canvas'), { width: scan.cw, height: scan.ch }); const bm = await createImageBitmap(s.b); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); return PK.detect(c, { reset: true, smooth: false }); };
   /* Lee un vídeo y detecta el esqueleto. La IA trabaja A LA VEZ que se reproduce el vídeo (una sola pasada):

@@ -58,9 +58,9 @@
     $('#v-file').addEventListener('change', e => {
       const f = e.target.files && e.target.files[0]; if (!f) return; e.target.value = '';
       if (fileUrl) URL.revokeObjectURL(fileUrl); fileUrl = URL.createObjectURL(f);
-      frames = []; A = null; $('#v-out').hidden = true; vid.src = fileUrl; st('Cargando vídeo…');
-      vid.addEventListener('loadeddata', () => { fit(); analyze(); }, { once: true });
-      vid.addEventListener('error', () => st('No se pudo abrir el vídeo. Prueba a grabarlo de nuevo con la cámara normal.'), { once: true });
+      frames = []; A = null; $('#v-out').hidden = true; st('Cargando vídeo…');
+      const vs = $('#v-vs'); vs.hidden = false; vs.classList.remove('pip'); $('#v-pv').hidden = true; vid.hidden = false;
+      PK.loadVideo(vid, fileUrl).then(() => { fit(); analyze(); }, err => { vs.hidden = true; st(err.message); });
     });
     $('#v-again').addEventListener('click', () => $('#v-file').click());
 

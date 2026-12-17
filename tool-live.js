@@ -14,12 +14,11 @@
     el.innerHTML = `
     <div class="seg seg4" id="l-mode">${Object.entries(MODES).map(([k, m]) => `<button type="button" data-k="${k}"><b>${m.n}</b></button>`).join('')}</div>
     <div class="tip" id="l-tip">Apoya el móvil quieto (en una silla, un banco o un trípode) a unos 3 m, con todo el cuerpo dentro. Cada repetición sale en verde, ámbar o rojo.</div>
-    <div class="stage live" id="l-stage"><canvas id="l-cv" width="720" height="1280" aria-label="Cámara con esqueleto"></canvas>
+    <div class="stage live" id="l-stage"><video id="l-vid" playsinline muted autoplay class="undervid"></video><canvas id="l-cv" width="720" height="1280" aria-label="Cámara con esqueleto"></canvas>
       <div class="lhud" id="l-hud"></div><div class="lreps" id="l-reps"></div><div class="lmsg" id="l-msg"></div>
       <button class="lstart btn gold big" id="l-go">Encender cámara</button></div>
     <div class="row gap wrap" style="margin-top:10px"><button class="btn" id="l-flip" disabled>Cambiar cámara</button><button class="btn" id="l-freeze" disabled>Congelar</button><button class="btn" id="l-reset" disabled>Reiniciar reps</button><button class="btn" id="l-shot" disabled>Compartir imagen</button></div>
-    <div class="row gap wrap" style="margin-top:8px"><label class="chk"><input type="checkbox" id="l-prec"> Precisión alta (más lenta)</label><label class="chk"><input type="checkbox" id="l-voice"> Avisos por voz</label></div>
-    <video id="l-vid" playsinline muted autoplay class="hidvid"></video>`;
+    <div class="row gap wrap" style="margin-top:8px"><label class="chk"><input type="checkbox" id="l-prec"> Precisión alta (más lenta)</label><label class="chk"><input type="checkbox" id="l-voice"> Avisos por voz</label></div>`;
     const $ = s => el.querySelector(s), vid = $('#l-vid'), cv = $('#l-cv'), cx = cv.getContext('2d');
     const setMode = k => { mode = k; el.querySelectorAll('#l-mode button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); resetReps(); };
     $('#l-mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.k); });

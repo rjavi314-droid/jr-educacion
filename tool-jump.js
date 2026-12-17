@@ -37,8 +37,9 @@
     const curT = () => SCAN && SCAN.shots[ci] ? SCAN.shots[ci].t : 0;
     const showI = async i => { if (!SCAN) return; ci = Math.max(0, Math.min(SCAN.shots.length - 1, i)); const bm = await PK.shotImg(SCAN, ci); if (bm) { cx.drawImage(bm, 0, 0, cv.width, cv.height); draw(); } };
     const show = t => showI(nearI(t));
-    $('#j-file').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; e.target.value = ''; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f); vid.src = url; M = { to: null, ld: null, c0: null }; ser = null; $('#j-out').hidden = true; $('#j-st').textContent = 'Cargando vídeo…';
-      vid.addEventListener('loadeddata', async () => { $('#j-vs').hidden = false; vid.hidden = false; $('#j-pv').hidden = true; const s = Math.min(1, 960 / Math.max(vid.videoWidth, vid.videoHeight)); cv.width = Math.round(vid.videoWidth * s); cv.height = Math.round(vid.videoHeight * s); $('#j-seek').max = vid.duration; fps = await measureFps(); analyze(); }, { once: true }); });
+    $('#j-file').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; e.target.value = ''; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f); M = { to: null, ld: null, c0: null }; ser = null; $('#j-out').hidden = true; $('#j-st').textContent = 'Cargando vídeo…';
+      $('#j-vs').hidden = false; $('#j-vs').classList.remove('pip'); vid.hidden = false; $('#j-pv').hidden = true;
+      PK.loadVideo(vid, url).then(async () => { const s = Math.min(1, 960 / Math.max(vid.videoWidth, vid.videoHeight)); cv.width = Math.round(vid.videoWidth * s); cv.height = Math.round(vid.videoHeight * s); $('#j-seek').max = vid.duration; fps = await measureFps(); analyze(); }, err => { $('#j-vs').hidden = true; $('#j-st').textContent = err.message; }); });
     $('#j-again').addEventListener('click', () => $('#j-file').click());
     // fotogramas por segundo reales del vídeo (requestVideoFrameCallback); si no existe, 30
     async function measureFps() {

@@ -357,3 +357,5 @@ html.tut-open{overflow:hidden}
 .vstage{position:relative}
 .vstage.pip video{position:absolute;right:8px;top:8px;width:28%!important;height:auto;max-height:none;z-index:2;border-radius:10px;border:2px solid rgba(184,145,79,.7);box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .tut-hint{margin:8px 6px 0;font-size:11.5px;line-height:1.35;color:#9a968d;text-align:center}
+#l-stage{position:relative}#l-stage .undervid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}#l-stage canvas{position:relative;z-index:1}
+#l-stage .lhud,#l-stage .lreps,#l-stage .lmsg,#l-stage .lstart{z-index:2}
