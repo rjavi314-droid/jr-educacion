@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JR Educación · Prevención</title>
+<meta name="claude:search" content="App de práctica para un curso de prevención de lesiones deportivas: estaciones guiadas paso a paso de rodilla, hombro y espalda con animaciones 3D, mediciones con inteligencia artificial (análisis de vídeo, cámara en directo, goniómetro en foto, medidor de salto), inclinómetro, cronómetros y un diccionario deportivo con buscador. Diseño oscuro grafito y dorado.">
+<meta name="description" content="Práctica de prevención de lesiones deportivas: estaciones guiadas, mediciones con IA y diccionario.">
+<meta name="theme-color" content="#0e0f12">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="JR Educación">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0dcaa"/><stop offset=".5" stop-color="#d6b26a"/><stop offset="1" stop-color="#a9823f"/></linearGradient></defs></svg>
+<header class="top" id="top">
+  <button class="back" id="back" aria-label="Atrás">‹</button>
+  <img class="logo" src="logo-jr.png" alt="JR">
+  <div class="ttl"><b id="ttl">Prevención</b><small id="sttl">JR Educación</small></div>
+  <button class="pill" id="pill" aria-label="Progreso de la práctica"><svg viewBox="0 0 36 36" class="ring"><circle class="bg" cx="18" cy="18" r="14" style="stroke-width:4"/><circle class="fg" id="pring" cx="18" cy="18" r="14" style="stroke-width:4" stroke-dasharray="88" stroke-dashoffset="88" transform="rotate(-90 18 18)"/></svg><span id="ppc">0 %</span><i class="offl" id="offl" title="Disponible sin conexión"></i></button>
+</header>
+<main id="main">
+  <section class="view" id="v-inicio"></section>
+  <section class="view" id="v-practica"></section>
+  <section class="view" id="v-bloque"></section>
+  <section class="view" id="v-medir"></section>
+  <section class="view toolv" id="v-tool"></section>
+  <section class="view" id="v-dicc"></section>
+  <section class="view" id="v-res"></section>
+  <p class="foot">JR Educación · Javi Ruiz, fisioterapeuta · Maniquí 3D: <a href="https://github.com/boytchev/mannequin.js">Mannequin.js</a> (GPL-3.0) y three.js (MIT) · Esqueleto IA: MediaPipe Pose (Apache-2.0). Todo se procesa en tu móvil.</p>
+</main>
+<nav class="tabs" aria-label="Secciones">
+  <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Inicio</a>
+  <a href="#practica" data-v="practica"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 11l2 2 4-4"/><path d="M8.5 17h7"/></svg>Práctica</a>
+  <a href="#medir" data-v="medir"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/><circle cx="12" cy="18" r="1.4"/></svg>Mediciones</a>
+  <a href="#dicc" data-v="dicc"><svg viewBox="0 0 24 24"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M5 16a4 4 0 0 1 4-4h10"/></svg>Diccionario</a>
+  <a href="#res" data-v="res"><svg viewBox="0 0 24 24"><path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-7"/></svg>Resultados</a>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="box"><div class="grab"></div><div class="stop"><b id="sh-t"></b><button class="x" id="sh-x" aria-label="Cerrar">×</button></div><div id="sh-b"></div></div></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<script type="importmap">{"imports":{"three":"./three.module.min.js","three/addons/":"./addons/"}}</script>
+<script src="anim-engine.js"></script>
+<script src="scenes.js"></script>
+<script src="scenes3d.js"></script>
+<script src="data.js"></script>
+<script src="dicc1.js"></script><script src="dicc2.js"></script><script src="dicc3.js"></script><script src="dicc4.js"></script>
+<script src="pose-kit.js"></script>
+<script src="tool-video.js"></script><script src="tool-live.js"></script><script src="tool-photo.js"></script><script src="tool-jump.js"></script><script src="tool-misc.js"></script>
+<script src="app.js"></script>
+<script type="module">import("./avatar3d.js").catch(e => console.warn("3D no disponible", e));</script>
+</body>
+</html>
