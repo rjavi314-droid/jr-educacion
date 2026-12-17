@@ -4,11 +4,11 @@
   const J = {
     knee: { n: 'Rodilla', d: 'flexión', pts: s => [s.h, s.k, s.a], val: a => 180 - a, help: 'Foto de lado. 0° = rodilla estirada.' },
     hip: { n: 'Cadera', d: 'flexión', pts: s => [s.s, s.h, s.k], val: a => 180 - a, help: 'Foto de lado. 0° = de pie y recto.' },
-    tib: { n: 'Tibia', d: 'vs vertical', pts: s => [s.k, s.a], vert: 1, help: 'Prueba de la pared de lado: con el talón apoyado, la inclinación de la tibia ≈ dorsiflexión (referencia ≥ 35–38°).' },
-    trunk: { n: 'Tronco', d: 'vs vertical', pts: s => [s.s, s.h], vert: 1, help: 'De lado (inclinación adelante) o de frente (inclinación lateral).' },
+    tib: { n: 'Tibia', d: 'inclinación', pts: s => [s.k, s.a], vert: 1, help: 'Prueba de la pared de lado: con el talón apoyado, la inclinación de la tibia ≈ dorsiflexión (referencia ≥ 35–38°).' },
+    trunk: { n: 'Tronco', d: 'inclinación', pts: s => [s.s, s.h], vert: 1, help: 'De lado (inclinación adelante) o de frente (inclinación lateral).' },
     shoulder: { n: 'Hombro', d: 'elevación', pts: s => [s.h, s.s, s.e], val: a => a, help: 'Ángulo entre el tronco y el brazo. De lado = flexión; de frente o por detrás = abducción.' },
     elbow: { n: 'Codo', d: 'flexión', pts: s => [s.s, s.e, s.w], val: a => 180 - a, help: '0° = codo estirado.' },
-    fppa: { n: 'Valgo (FPPA)', d: 'de frente', pts: s => [s.h, s.k, s.a], val: a => 180 - a, fppa: 1, help: 'Foto de frente en el punto más bajo. ≤10° correcto · 10–15° revisar · >15° incorrecto.' },
+    fppa: { n: 'Valgo', d: 'rodilla hacia dentro', pts: s => [s.h, s.k, s.a], val: a => 180 - a, fppa: 1, help: 'Foto de frente en el punto más bajo. ≤10° correcto · 10–15° revisar · >15° incorrecto.' },
     free: { n: 'Libre', d: '3 puntos', pts: s => [s.h, s.k, s.a], val: a => a, free: 1, help: 'Arrastra los 3 puntos donde quieras: ángulo en el punto central.' }
   };
   T.photo = { title: 'Goniómetro con IA (foto)', mount(el) {

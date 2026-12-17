@@ -3,7 +3,7 @@
 (() => {
   const PK = window.PoseKit, T = window.TOOLS = window.TOOLS || {};
   const G = 9.81, ms = v => v == null ? '—' : Math.round(v * 1000) + ' ms', cm = v => v == null ? '—' : (v * 100).toFixed(1).replace('.', ',') + ' cm';
-  const MODES = { cmj: ['CMJ', 'con contramovimiento'], sj: ['Squat jump', 'desde parado abajo'], dj: ['Drop jump', 'caída del cajón · RSI'], one: ['A una pierna', 'asimetría'] };
+  const MODES = { cmj: ['Salto normal', 'bajas un poco y saltas'], sj: ['Desde abajo', 'parado en sentadilla, sin rebote'], dj: ['Desde un cajón', 'caes y rebotas rápido'], one: ['A una pierna', 'compara las dos piernas'] };
   T.jump = { title: 'Medidor de salto', mount(el) {
     let ci = 0, SCAN = null, GY = 1, THR = .02, mode = 'cmj', slow = 1, fps = 30, M = { to: null, ld: null, c0: null }, busy = false, url = null, ser = null;
     el.innerHTML = `
@@ -23,7 +23,7 @@
       <div class="row gap wrap"><select id="j-side" aria-label="Pierna" hidden style="width:auto"><option value="">Pierna…</option><option value="D">Derecha</option><option value="I">Izquierda</option></select><button class="btn gold" id="j-save">Guardar intento</button><button class="btn" id="j-again">Otro vídeo</button></div>
     </div>
     <div id="j-hist"></div>
-    <div class="ref"><b>Referencia orientativa (CMJ).</b> Adultos activos: hombres 35–45 cm, mujeres 25–35 cm. Asimetría entre piernas &gt;10–15 %: a vigilar. RSI en drop jump: &lt;1 bajo, 1–1,5 medio, &gt;1,5 bueno (m/s). Error del método con 60 fps: ±2–3 cm; con 30 fps, ±4–5 cm.</div>
+    <div class="ref"><b>Referencia orientativa (salto normal).</b> Adultos activos: hombres 35–45 cm, mujeres 25–35 cm. Asimetría entre piernas &gt;10–15 %: a vigilar. En el salto desde un cajón, el <b>RSI</b> (altura ÷ tiempo de contacto) indica lo reactivo que es el rebote: &lt;1 bajo, 1–1,5 medio, &gt;1,5 bueno. Error del método con 60 fps: ±2–3 cm; con 30 fps, ±4–5 cm.</div>
 `;
     const $ = s => el.querySelector(s), vid = $('#j-vid'), cv = $('#j-cv'), cx = cv.getContext('2d');
     const seg = () => el.querySelectorAll('#j-m button').forEach(b => b.classList.toggle('on', b.dataset.k === mode));

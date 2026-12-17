@@ -334,3 +334,22 @@ nav.tabs a.on{color:var(--gold)}nav.tabs a.on svg{transform:translateY(-1px) sca
 .phase small{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:600}
 .phase b{display:block;font:700 17px/1.2 Montserrat,sans-serif;margin:1px 0 2px}
 .phase p{margin:0;font-size:13px;opacity:.75;line-height:1.35}
+
+.tutcard{display:flex;align-items:center;gap:14px;width:100%;margin:4px 0 16px;padding:14px 16px;border-radius:16px;border:1px solid rgba(184,145,79,.45);background:linear-gradient(135deg,rgba(184,145,79,.22),rgba(184,145,79,.05));color:inherit;text-align:left;font:inherit;cursor:pointer}
+.tutcard .pl{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#121418;font-size:18px;padding-left:3px;box-shadow:0 0 0 6px rgba(184,145,79,.18)}
+.tutcard b{display:block;font:700 16px Montserrat,sans-serif}.tutcard small{display:block;opacity:.7;font-size:12.5px;margin-top:2px}
+.tcard .tv{display:inline-block;margin-top:6px;font-size:11px;font-weight:700;color:var(--gold);letter-spacing:.02em}
+html.tut-open{overflow:hidden}
+.tut{position:fixed;inset:0;z-index:999;background:#07080b;display:grid;place-items:center;animation:tutf .25s ease}
+@keyframes tutf{from{opacity:0}}
+.tut-in{width:min(100vw,440px);height:100%;max-height:100dvh;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.tut-bars{display:flex;gap:4px}.tut-bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}.tut-bars b{display:block;height:100%;width:0;background:var(--gold)}
+.tut-h{display:flex;align-items:center;justify-content:space-between;margin:10px 2px 6px;font-size:13px;color:#cfcac0}.tut-h b{color:#fff}
+.tut-x{background:rgba(255,255,255,.1);border:0;color:#fff;width:36px;height:36px;border-radius:50%;font-size:16px;cursor:pointer}
+.tut-stage{position:relative;flex:1;min-height:0;display:grid;place-items:center}
+.tut-stage canvas{max-width:100%;max-height:100%;width:auto;height:100%;aspect-ratio:360/600;border-radius:18px;background:#121418}
+.tut-prev,.tut-next{position:absolute;top:0;bottom:0;width:30%;background:none;border:0;cursor:pointer}.tut-prev{left:0}.tut-next{right:0}
+.tut-cap{margin:10px 4px 8px;min-height:4.4em;font:500 15.5px/1.45 Inter,sans-serif;color:#fff;text-align:center}
+.tut-ctl{display:flex;justify-content:center;gap:10px}
+.tut-b{min-width:48px;height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
+.tut-b.big{background:var(--gold);color:#121418;border:0;min-width:64px}.tut-b.off{opacity:.6}

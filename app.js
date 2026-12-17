@@ -1,7 +1,7 @@
 /* JR Educación · Prevención — lógica de la app */
 (() => {
 'use strict';
-const KEY = 'prevencion-practica-v1', VERSION = '17-dic · 4';
+const KEY = 'prevencion-practica-v1', VERSION = '17-dic · 5';
 let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { S = {}; }
 S.steps = S.steps || {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
@@ -50,8 +50,8 @@ const svg = k => `<svg viewBox="0 0 24 24">${IC[k] || IC.tool}</svg>`;
 const TOOLS_UI = [
   { id: 'video', n: 'Análisis de vídeo', d: 'Valgo, pelvis, rodilla, tronco y tempo de cada repetición', ai: 1 },
   { id: 'live', n: 'Cámara en directo', d: 'Esqueleto y ángulos en tiempo real, reps en verde o rojo', ai: 1 },
-  { id: 'photo', n: 'Goniómetro en foto', d: 'Ángulo de rodilla, cadera, hombro, tibia o valgo en una foto', ai: 1 },
-  { id: 'jump', n: 'Medidor de salto', d: 'Altura, vuelo, contacto y RSI (CMJ, drop jump)', ai: 1 },
+  { id: 'photo', n: 'Goniómetro en foto', d: 'Mide los grados de una articulación (rodilla, cadera, hombro…) en una foto', ai: 1 },
+  { id: 'jump', n: 'Medidor de salto', d: 'Cuánto saltas, medido con el tiempo en el aire', ai: 1 },
   { id: 'incl', n: 'Inclinómetro', d: 'Grados con los sensores del móvil' },
   { id: 'pared', n: 'Dorsiflexión en pared', d: 'cm → grados y asimetría' },
   { id: 'ckcuest', n: 'CKCUEST', d: 'Cuenta atrás y contador de toques' },
@@ -317,7 +317,7 @@ function doneStep(st) {
 
 /* mediciones */
 function renderTools() {
-  const card = t => `<a class="tcard ${t.ai ? 'ai' : ''}" href="#medir/${t.id}">${t.ai ? '<span class="ia">IA</span>' : ''}<span class="ti">${svg(t.id)}</span><b>${esc(t.n)}</b><small>${esc(t.d)}${TOOLUSE[t.id] ? ' · ' + TOOLUSE[t.id].join(', ') : ''}</small></a>`;
+  const card = t => `<a class="tcard ${t.ai ? 'ai' : ''}" href="#medir/${t.id}">${t.ai ? '<span class="ia">IA</span>' : ''}<span class="ti">${svg(t.id)}</span><b>${esc(t.n)}</b><small>${esc(t.d)}${TOOLUSE[t.id] ? ' · ' + TOOLUSE[t.id].join(', ') : ''}</small>${window.Tutor && Tutor.has(t.id) ? '<span class="tv">▶ vídeo</span>' : ''}</a>`;
   $('v-medir').innerHTML = `<div class="bhead"><div class="eyebrow">Mediciones</div><h2>Mide como un profesional</h2><p>La IA detecta las articulaciones en tu vídeo o foto y calcula los ángulos sola. Todo se procesa en el móvil.</p></div>
   <div class="secth"><h3>Con inteligencia artificial</h3><small>esqueleto automático</small></div><div class="tgrid">${TOOLS_UI.filter(t => t.ai).map(card).join('')}</div>
   <div class="secth"><h3>Sensores y cronómetros</h3><small>sin IA</small></div><div class="tgrid">${TOOLS_UI.filter(t => !t.ai).map(card).join('')}</div>
@@ -327,7 +327,10 @@ function renderTool(id, opt) {
   const t = TOOLS_UI.find(x => x.id === id), T = (window.TOOLS || {})[id];
   if (!t || !T) { location.hash = '#medir'; return; }
   $('ttl').textContent = t.n;
-  $('v-tool').innerHTML = `<div class="thead"><div class="eyebrow">${t.ai ? 'Medición con IA' : 'Medición'}</div><h2>${esc(t.n)}</h2><p>${esc(t.d)}</p></div><div id="tool-body"></div>`;
+  const hasTut = window.Tutor && Tutor.has(id), secs = hasTut ? Tutor.length(id) : 0;
+  $('v-tool').innerHTML = `<div class="thead"><div class="eyebrow">${t.ai ? 'Medición con IA' : 'Medición'}</div><h2>${esc(t.n)}</h2><p>${esc(t.d)}</p></div>
+  ${hasTut ? `<button type="button" class="tutcard" id="tut-go"><span class="pl">▶</span><span><b>Vídeo: cómo se usa</b><small>${secs < 60 ? secs + ' s' : Math.floor(secs / 60) + ' min ' + (secs % 60 ? secs % 60 + ' s' : '')} · con voz y subtítulos</small></span></button>` : ''}<div id="tool-body"></div>`;
+  if (hasTut) { $('tut-go').addEventListener('click', () => { APP.unlock && APP.unlock(); Tutor.open(id); }); const seen = S._tut || (S._tut = {}); if (!seen[id]) { seen[id] = 1; save(); setTimeout(() => { if (location.hash.startsWith('#medir/' + id)) Tutor.open(id); }, 350); } }
   try { toolCleanup = T.mount($('tool-body'), opt) || null; } catch (e) { $('tool-body').innerHTML = `<p class="note warn">No se pudo abrir esta herramienta: ${esc(e.message)}</p>`; }
   if (opt.joint) { const b = $('tool-body').querySelector(`#p-j [data-k="${opt.joint}"]`); if (b) b.click(); }
 }
