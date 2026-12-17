@@ -353,3 +353,6 @@ html.tut-open{overflow:hidden}
 .tut-ctl{display:flex;justify-content:center;gap:10px}
 .tut-b{min-width:48px;height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
 .tut-b.big{background:var(--gold);color:#121418;border:0;min-width:64px}.tut-b.off{opacity:.6}
+
+.vstage{position:relative}
+.vstage.pip video{position:absolute;right:8px;top:8px;width:28%!important;height:auto;max-height:none;z-index:2;border-radius:10px;border:2px solid rgba(184,145,79,.7);box-shadow:0 4px 14px rgba(0,0,0,.5)}

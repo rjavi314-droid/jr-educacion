@@ -54,9 +54,9 @@
         const dur = vid.duration; let k = 0;
         const pv = $('#j-pv'), pg = pv.getContext('2d');
         const pts = await PK.scanVideo(vid, { fps: Math.min(60, fps), every: fps > 40 ? 2 : 1, maxDim: 640,
-          onFrame: (c, L) => { if (!vid.hidden) { vid.hidden = true; pv.hidden = false; pv.width = c.width; pv.height = c.height; } if (k++ % 3 === 0) { pg.drawImage(c, 0, 0); if (L) PK.skeleton(pg, L, c.width, c.height, null, Math.max(1, c.width / 420) * .8); } },
-          onProgress: p => { bar.style.width = (100 * p).toFixed(0) + '%'; $('#j-st').textContent = p < .3 ? `Leyendo el vídeo… ${Math.round(p / .3 * 100)} %` : `Buscando el salto… ${Math.round((p - .3) / .7 * 100)} %`; } });
-        $('#j-vs').hidden = true; vid.pause();
+          onFrame: (c, L) => { if (pv.hidden) { $('#j-vs').classList.add('pip'); pv.hidden = false; pv.width = c.width; pv.height = c.height; } if (k++ % 3 === 0) { pg.drawImage(c, 0, 0); if (L) PK.skeleton(pg, L, c.width, c.height, null, Math.max(1, c.width / 420) * .8); } },
+          onProgress: p => { bar.style.width = (100 * p).toFixed(0) + '%'; $('#j-st').textContent = p < .35 ? `Leyendo el vídeo… ${Math.round(p / .35 * 100)} %` : `Buscando el salto… ${Math.round((p - .35) / .65 * 100)} %`; } });
+        $('#j-vs').hidden = true; $('#j-vs').classList.remove('pip'); vid.pause();
         cv.width = pts.cw; cv.height = pts.ch; $('#j-seek').max = pts.shots.length - 1;
         ser = pts; SCAN = pts; autoMarks(); if (M.to != null) await refine(); pr.hidden = true;
         $('#j-out').hidden = false; $('#j-st').textContent = M.to != null && M.ld != null ? `Salto encontrado (${fps} fps). Revisa los fotogramas de despegue y aterrizaje.` : 'No he encontrado el salto solo: marca el despegue y el aterrizaje a mano.';

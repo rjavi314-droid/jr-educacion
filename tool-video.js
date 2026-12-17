@@ -67,15 +67,15 @@
     async function analyze() {
       if (busy) return; busy = true; const prog = $('#v-prog'), bar = prog.firstElementChild; prog.hidden = false; bar.style.width = '2%';
       try {
-        st(PK.ready() ? 'Leyendo el vídeo…' : 'Cargando la IA (solo la primera vez) y leyendo el vídeo…');
+        st(PK.ready() ? 'Analizando…' : 'Cargando la IA (solo la primera vez)…');
         const dur = vid.duration; if (!isFinite(dur) || dur <= 0) throw new Error('vídeo sin duración');
         const vs = $('#v-vs'), pv = $('#v-pv'), pg = pv.getContext('2d'); vs.hidden = false; pv.hidden = true; vid.hidden = false;
         frames = []; let k = 0; const t0 = performance.now();
-        frames = await PK.scanVideo(vid, { fps: preset === 'land' ? 20 : 10, maxDim: 640,
-          onFrame: (c, L) => { if (vid.hidden === false) { vid.hidden = true; pv.hidden = false; pv.width = c.width; pv.height = c.height; } if (k++ % 2 === 0) { pg.drawImage(c, 0, 0); if (L) PK.skeleton(pg, L, c.width, c.height, null, Math.max(1, c.width / 420)); } },
-          onProgress: (p) => { bar.style.width = (100 * p).toFixed(0) + '%'; const sec = Math.round((performance.now() - t0) / 1000); st(p < .3 ? `Leyendo el vídeo… ${Math.round(p / .3 * 100)} %` : `Analizando el movimiento… ${Math.round((p - .3) / .7 * 100)} % · ${sec} s`); } });
-        vs.hidden = true; vid.pause();
-        SC = frames; cv.width = frames.cw || cv.width; cv.height = frames.ch || cv.height; W = vid.videoWidth; H = vid.videoHeight;
+        frames = await PK.scanVideo(vid, { fps: preset === 'land' ? 15 : preset === 'sq1' ? 10 : 8, maxDim: 640,
+          onFrame: (c, L) => { if (pv.hidden) { vs.classList.add('pip'); pv.hidden = false; pv.width = c.width; pv.height = c.height; } if (k++ % 2 === 0) { pg.drawImage(c, 0, 0); if (L) PK.skeleton(pg, L, c.width, c.height, null, Math.max(1, c.width / 420)); } },
+          onProgress: (p, n, el, left) => { bar.style.width = (100 * p).toFixed(0) + '%'; st(p < .35 ? `Leyendo el vídeo… ${Math.round(p / .35 * 100)} %` : `Analizando el movimiento… ${Math.round((p - .35) / .65 * 100)} %${left != null ? ' · quedan ' + left + ' s' : ''}`); } });
+        vs.hidden = true; vs.classList.remove('pip'); vid.pause();
+        SC = frames; const S0 = frames.stats; if (S0) if (S0) frames.timing = `Tiempo: leer el vídeo ${S0.cap.toFixed(1).replace('.', ',')} s · IA ${Math.round(S0.ms)} ms por foto · ${frames.length} fotos · total ${S0.ia.toFixed(0)} s`; cv.width = frames.cw || cv.width; cv.height = frames.ch || cv.height; W = vid.videoWidth; H = vid.videoHeight;
         const okN = frames.filter(f => f.L).length;
         if (okN < frames.length * .4) { const msg = PK.framing(frames.find(f => f.L)?.L); st('No se ve bien a la persona. ' + (msg || 'Graba con el cuerpo entero dentro, buena luz y fondo despejado.')); return; }
         $('#v-out').hidden = true; compute(); bar.style.width = '100%'; prog.hidden = true;
@@ -103,7 +103,7 @@
       judge();
       render(); $('#v-out').hidden = false;
       goTo(A.reps.length ? A.reps[0].b : 0);
-      st('Listo. Toca una repetición o dale a reproducir.');
+      st('Listo. Toca una repetición o dale a reproducir.' + (frames.timing ? ' (' + frames.timing + ')' : ''));
     }
     // Repeticiones por el descenso de la cadera (normalizado a la longitud de la pierna)
     function reps() {

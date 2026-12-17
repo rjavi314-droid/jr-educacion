@@ -44,57 +44,61 @@
      1) captura: el vídeo se reproduce una vez y se guardan fotogramas pequeños comprimidos (rápido, sin saltos);
      2) análisis: la IA procesa esos fotogramas uno a uno.
      En iPhone los saltos (seek) son lentísimos y, si la IA trabaja mientras el vídeo avanza, se pierden fotogramas. */
-  const capture = (vid, step, cw, chh, rate, onP) => new Promise(async res => {
+  // captura mientras el vídeo se reproduce; cada fotograma va a onShot. Si onShot devuelve true (la IA va atrasada),
+  // el vídeo se pausa hasta que se llame a ctl.resume(): así no se pierden fotogramas aunque el móvil sea lento.
+  const capture = (vid, step, cw, chh, rate, onP, onShot, ctl = {}) => new Promise(async res => {
     const shots = [], c = Object.assign(document.createElement('canvas'), { width: cw, height: chh }), g = c.getContext('2d');
-    let last = -1e9, done = false, pend = 0;
-    const finish = () => { if (done) return; done = true; vid.pause(); const w = () => pend ? setTimeout(w, 30) : res(shots.sort((x, y) => x.t - y.t)); w(); };
-    const cb = (now, md) => { if (done) return; const t = md.mediaTime;
-      if (t - last >= step * .9) { last = t; g.drawImage(vid, 0, 0, cw, chh); pend++; c.toBlob(b => { pend--; if (b) shots.push({ t, b }); }, 'image/jpeg', .82); onP(t / vid.duration); }
+    let last = -1e9, done = false, pend = 0, held = false, lastFrame = performance.now();
+    const finish = () => { if (done) return; done = true; vid.pause(); const w = () => pend ? setTimeout(w, 30) : res(shots); w(); };
+    const cb = (now, md) => { if (done) return; const t = md.mediaTime; lastFrame = performance.now();
+      if (t - last >= step * .9) { last = t; g.drawImage(vid, 0, 0, cw, chh); pend++; const s = { t, b: null }; shots.push(s);
+        c.toBlob(b => { pend--; s.b = b; }, 'image/jpeg', .8); onP(t / vid.duration);
+        if (onShot && onShot(s) && !(vid.ended || t >= vid.duration - .03)) { held = true; vid.pause(); } }
       if (vid.ended || t >= vid.duration - .03) finish(); else vid.requestVideoFrameCallback(cb); };
+    ctl.resume = () => { if (held && !done) { held = false; lastFrame = performance.now(); vid.play().catch(() => { }); } };
     vid.addEventListener('ended', finish, { once: true });
     vid.pause(); vid.currentTime = 0; await new Promise(r => { vid.addEventListener('seeked', r, { once: true }); setTimeout(r, 800); });
     vid.playbackRate = rate; vid.requestVideoFrameCallback(cb);
     vid.play().catch(() => { done = true; res(null); });
     setTimeout(() => { if (!shots.length && !pend) { done = true; vid.pause(); res(null); } }, 3500); // no llegan fotogramas: plan B
-    setTimeout(finish, (vid.duration / rate + 8) * 1000);
+    const wd = setInterval(() => { if (done) { clearInterval(wd); return; } if (!held && performance.now() - lastFrame > 6000) { clearInterval(wd); finish(); } }, 1000);
   });
   PK.shotImg = (() => { const cache = new Map(); return async (scan, i) => { const k = scan.shots[i]; if (!k) return null; if (cache.has(k)) return cache.get(k); const p = createImageBitmap(k.b); cache.set(k, p); if (cache.size > 40) { const f = cache.keys().next().value; const old = cache.get(f); cache.delete(f); old.then(b => b.close && b.close()); } return p; }; })();
   PK.detectShot = async (scan, i) => { const s = scan.shots && scan.shots[i]; if (!s) return null; const c = Object.assign(document.createElement('canvas'), { width: scan.cw, height: scan.ch }); const bm = await createImageBitmap(s.b); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); return PK.detect(c, { reset: true, smooth: false }); };
+  /* Lee un vídeo y detecta el esqueleto. La IA trabaja A LA VEZ que se reproduce el vídeo (una sola pasada):
+     el tiempo total es poco más que lo que dura el vídeo. Devuelve [{t, L, i}] + .shots (fotos JPEG) + .stats */
   PK.scanVideo = async (vid, o = {}) => {
     const fps = o.fps || 10, maxDim = o.maxDim || 480, step = 1 / fps, onP = o.onProgress || (() => { }), onF = o.onFrame || (() => { });
     const dur = vid.duration, W = vid.videoWidth, H = vid.videoHeight, sc = Math.min(1, maxDim / Math.max(W, H));
-    const cw = Math.round(W * sc), chh = Math.round(H * sc);
-    const modelP = PK.get(o.complexity ?? 1); // la IA se carga mientras se captura
+    const cw = Math.round(W * sc), chh = Math.round(H * sc), cpx = o.complexity ?? 1;
+    const t0 = performance.now(), stats = { dur, cap: 0, ia: 0, n: 0, ms: 0 };
+    await PK.get(cpx);
     const c = Object.assign(document.createElement('canvas'), { width: cw, height: chh }), g = c.getContext('2d');
     const out = [];
-    let shots = null;
     if (vid.requestVideoFrameCallback && !o.forceSeek) {
-      for (const rate of o.rates || (fps <= 15 ? [2, 1, .5] : [1, .5, .25])) {
-        shots = await capture(vid, step, cw, chh, rate, p => onP(.3 * p, 0));
-        if (!shots) break;
-        const got = shots.length / Math.max(1, dur * fps); // ¿se han perdido fotogramas?
-        if (got > .6 || dur / rate > 40) break;
+      // 1) captura rápida (el vídeo se reproduce acelerado, sin IA)  2) la IA analiza las fotos capturadas
+      const all = await capture(vid, step, cw, chh, o.rate || (fps <= 12 ? 2 : 1), p => onP(p * .35, 0, (performance.now() - t0) / 1000));
+      stats.cap = (performance.now() - t0) / 1000;
+      if (all && all.length >= Math.min(8, dur * fps * .3)) {
+        all.forEach((s, j) => s.i = j); let ev = o.every || 1, j = 0, n0 = 0; const t1 = performance.now();
+        // si el móvil va lento con la IA, analiza 1 de cada 2 o 3 fotos para no hacer esperar (la precisión apenas cambia)
+        for (let x = 0; x < all.length; x += ev) { const s = all[x]; const bm = await createImageBitmap(s.b); g.drawImage(bm, 0, 0, cw, chh); bm.close && bm.close();
+          const a = performance.now(); const L = await PK.detect(c, j === 0 ? { reset: true, smooth: true, complexity: cpx } : {}); const dt = performance.now() - a; if (j > 0) { stats.ms += dt; n0++; } stats.n++; j++;
+          out.push({ t: s.t, L, i: s.i }); onF(c, L, s.t);
+          if (n0 === 6) { const avg = stats.ms / n0; ev = (o.every || 1) * (avg > 700 ? 3 : avg > 400 ? 2 : 1); stats.ev = ev; }
+          const per = (performance.now() - t1) / j, left = Math.ceil((all.length - 1 - x) / ev); onP(.35 + .65 * (1 - left / Math.max(1, all.length / ev)), out.length, (performance.now() - t0) / 1000, Math.round(per * left / 1000)); }
+        stats.ms = n0 ? stats.ms / n0 : 0;
+        out.shots = all; out.cw = cw; out.ch = chh; stats.ia = (performance.now() - t0) / 1000; out.stats = stats; return out;
       }
-    }
-    await modelP;
-    if (shots && shots.length >= Math.min(8, dur * fps * .3)) {
-      const t0 = performance.now(), ev = o.every || 1, idx = shots.map((_, i) => i).filter(i => i % ev === 0);
-      out.shots = shots; out.cw = cw; out.ch = chh;
-      for (let j = 0; j < idx.length; j++) { const i = idx[j];
-        const bm = await createImageBitmap(shots[i].b); g.drawImage(bm, 0, 0, cw, chh); bm.close && bm.close();
-        const L = await PK.detect(c, j === 0 ? { reset: true, smooth: true, complexity: o.complexity ?? 1 } : {});
-        out.push({ t: shots[i].t, L, i }); onF(c, L, shots[i].t); onP(.3 + .7 * (j + 1) / idx.length, out.length, (performance.now() - t0) / 1000);
-      }
-      return out;
     }
     // plan B (sin requestVideoFrameCallback): saltos, con pocos fotogramas
-    const n = Math.max(2, Math.min(o.maxFrames || 120, Math.floor(dur * fps)));
+    const n = Math.max(2, Math.min(o.maxFrames || 90, Math.floor(dur * fps)));
     const seek = t => new Promise(r => { let d = false; const f = () => { if (d) return; d = true; vid.removeEventListener('seeked', f); r(); }; vid.addEventListener('seeked', f); vid.currentTime = t; setTimeout(f, 600); });
     out.shots = []; out.cw = cw; out.ch = chh;
     for (let i = 0; i < n; i++) { const t = Math.min(dur - .03, i * dur / n); await seek(t); g.drawImage(vid, 0, 0, cw, chh);
-      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .82)); out.shots.push({ t, b });
-      const L = await PK.detect(c, i === 0 ? { reset: true, smooth: true, complexity: o.complexity ?? 1 } : {}); out.push({ t, L, i }); onF(c, L, t); onP((i + 1) / n, out.length); }
-    return out;
+      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .8)); out.shots.push({ t, b, i });
+      const L = await PK.detect(c, i === 0 ? { reset: true, smooth: true, complexity: cpx } : {}); out.push({ t, L, i }); onF(c, L, t); onP((i + 1) / n, out.length, (performance.now() - t0) / 1000); }
+    stats.ia = (performance.now() - t0) / 1000; out.stats = stats; return out;
   };
 
   /* ---------- geometría ---------- */
