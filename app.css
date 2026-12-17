@@ -327,3 +327,10 @@ nav.tabs a.on{color:var(--gold)}nav.tabs a.on svg{transform:translateY(-1px) sca
 .foot{text-align:center;font-size:11px;color:var(--muted2);margin:24px 0 6px}.foot a{color:var(--muted)}
 .vstage{align-items:center}.vstage video,.vstage canvas{display:block;width:100%;height:auto;max-height:62vh;object-fit:contain}
 .vstage [hidden]{display:none!important}
+
+.phase{display:flex;gap:12px;align-items:center;margin:22px 2px 10px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(184,145,79,.16),rgba(184,145,79,.04));border:1px solid rgba(184,145,79,.35)}
+.phase:first-of-type{margin-top:8px}
+.phase .pn{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#121418;font:700 16px Montserrat,sans-serif}
+.phase small{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.phase b{display:block;font:700 17px/1.2 Montserrat,sans-serif;margin:1px 0 2px}
+.phase p{margin:0;font-size:13px;opacity:.75;line-height:1.35}

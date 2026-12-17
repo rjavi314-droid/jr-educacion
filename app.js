@@ -1,7 +1,7 @@
 /* JR Educación · Prevención — lógica de la app */
 (() => {
 'use strict';
-const KEY = 'prevencion-practica-v1', VERSION = '17-dic · 3';
+const KEY = 'prevencion-practica-v1', VERSION = '17-dic · 4';
 let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { S = {}; }
 S.steps = S.steps || {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
@@ -265,7 +265,7 @@ function renderBlock(b, focus) {
   $('ttl').textContent = B.n.replace(/^Bloque \d · /, '');
   $('v-bloque').innerHTML = `<div class="bhead"><div class="eyebrow">${esc(B.n.includes('·') ? B.n.split(' · ')[0] : 'Práctica')} · ${B.min}</div><h2>${esc(B.n.replace(/^Bloque \d · /, ''))}</h2><p>${esc(B.d)}</p>${B.rot ? `<a class="timerchip" href="#medir/rotacion">⏱ Temporizador de ${B.rot} min</a>` : ''}</div>
   <div class="key">${KEYS[b] || ''}</div>
-  ${us.map(u => unitHTML(u)).join('')}
+  ${us.map(u => phaseHTML(b, u.c) + unitHTML(u)).join('')}
   ${b !== 'reto' ? `<a class="btn full" href="#practica/${BLK[BLK.findIndex(x => x.id === b) + 1]?.id || 'reto'}" style="margin-top:6px">Siguiente bloque ›</a>` : `<a class="btn gold full" href="#res" style="margin-top:6px">Ver mis resultados ›</a>`}`;
   const root = $('v-bloque');
   bindFields(root); interp();
@@ -278,6 +278,13 @@ function renderBlock(b, focus) {
   const target = (focus && root.querySelector(`.stn[data-c="${focus}"]`)) || [...root.querySelectorAll('.stn')].find(s => !s.classList.contains('done'));
   if (target) { openUnit(target); if (focus) setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
 }
+/* fases dentro de cada articulación */
+const PHASES = {
+  rodilla: { R1: ['1', 'Observar', 'Mira cómo se mueve tu pareja y anota qué compensa.'], R3: ['2', 'Medir', 'Cuantifica lo que has visto con pruebas y números.'], RX: ['3', 'Interpretar, corregir y volver a medir', 'Elige el ejercicio según tu hallazgo y comprueba si cambia.'] },
+  hombro: { H1: ['1', 'Observar', 'Pruebas en pared y de longitud muscular: mira qué limita el gesto.'], H3: ['2', 'Medir', 'Rotación, fuerza y control con números.'], HX: ['3', 'Interpretar, corregir y volver a medir', 'Elige el ejercicio según tu hallazgo y comprueba si cambia.'] },
+  espalda: { E1: ['1', 'Observar y provocar', 'Busca qué posturas y movimientos provocan o alivian los síntomas.'], EX: ['2', 'Interpretar', 'Decide qué intolerancia tiene tu pareja.'], MG: ['3', 'Corregir y volver a medir', 'Core de McGill y repite la prueba que molestaba.'] }
+};
+const phaseHTML = (b, c) => { const p = PHASES[b] && PHASES[b][c]; return p ? `<div class="phase"><span class="pn">${p[0]}</span><div><small>Fase ${p[0]}</small><b>${esc(p[1])}</b><p>${esc(p[2])}</p></div></div>` : ''; };
 const unitHTML = u => { const done = unitDone(u);
   return `<div class="stn ${done ? 'done' : ''}" data-c="${u.c}" id="u-${u.c}"><div class="sh"><span class="code">${/^[RHE]\d$/.test(u.c) ? u.c : '★'}</span><div class="tt"><b>${esc(u.t)}</b>${u.s ? `<small>${esc(u.s)}</small>` : ''}</div><span class="dots">${u.steps.map((_, i) => `<i class="${S.steps[sid(u.c, i)] ? 'on' : ''}"></i>`).join('')}</span><span class="chev"></span></div>
   <div class="stb"><div class="steps">${u.steps.map(([t, f], i) => `<div class="step ${S.steps[sid(u.c, i)] ? 'done' : ''}" data-i="${i}"><div class="sp" data-n="${i + 1}"><b>${esc(t)}</b><span class="nowtag">AHORA</span></div><div class="sc">${f()}<button type="button" class="btn ${i === u.steps.length - 1 ? 'gold' : ''} small donebtn">${S.steps[sid(u.c, i)] ? '↺ Desmarcar este paso' : i === u.steps.length - 1 ? 'Hecho · terminar' : 'Hecho · siguiente paso'}</button></div></div>`).join('')}</div></div></div>`; };
