@@ -207,6 +207,10 @@ function poseAt(sc, ms) {
   return { i, cap };
 }
 
+  // ritmo de lectura: si un texto dura poco en pantalla, la animación va más lenta mientras se muestra
+  const READ = c => c ? 1800 + 70 * c.length : 0;
+  function paceFor(capAt, t0, cap) { if (!cap) return 1; let L = 0; while (L < 30000 && capAt(t0 + L) === cap) L += 100; const need = READ(cap); return L >= need ? 1 : Math.max(.15, L / need); }
+
 /* ---------- cámara ---------- */
 const VIEWS = { side: [-90, 6], front: [0, 6], back: [180, 8], top: [-90, 84], q: [-45, 14], qb: [-135, 14], low: [-90, 2] };
 function frameScene(sc, def) {
@@ -223,7 +227,7 @@ function frameScene(sc, def) {
 const players = new Set(); let raf = 0;
 const loop = now => {
   raf = 0; let any = false;
-  for (const p of players) if (p.playing && p.visible) { p.time += (now - (p.last || now)) * p.speed; p.last = now; p.render(); any = true; } else p.last = now;
+  for (const p of players) if (p.playing && p.visible) { p.time += (now - (p.last || now)) * p.speed * (p.pace || 1); p.last = now; p.render(); any = true; } else p.last = now;
   if (any || [...players].some(p => p.playing)) raf = requestAnimationFrame(loop);
 };
 const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
@@ -242,7 +246,7 @@ export class Player {
     this.setScene(def); players.add(this); kick();
   }
   setScene(def) {
-    this.dispose(); this.def = def; this.sc = buildScene(def); this.time = 0; this.az = 0; this.el = 0;
+    this.dispose(); this.def = def; this.sc = buildScene(def); this.time = 0; this.lastCap = null; this.pace = 1; this.az = 0; this.el = 0;
     this.bb = frameScene(this.sc, def); this.render();
   }
   dispose() { if (!this.sc) return; this.sc.S.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.sc = null; }
@@ -254,7 +258,7 @@ export class Player {
     const w = Math.max(200, Math.round(cv.clientWidth * dpr)), h = Math.max(120, Math.round(cv.clientHeight * dpr));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const { i, cap } = poseAt(this.sc, this.time);
-    if (this.cap && this.cap.textContent !== cap) this.cap.textContent = cap;
+    if (cap !== this.lastCap) { if (this.cap) this.cap.textContent = cap; this.lastCap = cap; this.pace = paceFor(t => poseAt(this.sc, t).cap, this.time, cap); }
     // cámara
     const [vaz, vel] = VIEWS[this.def.cam || 'side'] || VIEWS.side;
     const az = (vaz + (this.def.az || 0) + this.az) * D2R, el = Math.max(-8, Math.min(88, vel + (this.def.el || 0) + this.el)) * D2R;

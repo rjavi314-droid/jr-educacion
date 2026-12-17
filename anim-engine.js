@@ -93,6 +93,10 @@ window.AVATAR = (() => {
     return { fig, view, kfs, tgt, dur, place, fn };
   }
 
+
+  // ritmo de lectura: si un texto dura poco en pantalla, la animación va más lenta mientras se muestra
+  const READ = c => c ? 1800 + 70 * c.length : 0;
+  function paceFor(capAt, t0, cap) { if (!cap) return 1; let L = 0; while (L < 30000 && capAt(t0 + L) === cap) L += 100; const need = READ(cap); return L >= need ? 1 : Math.max(.15, L / need); }
   function poseAt(R0, ms) {
     const { kfs, tgt, dur, fig } = R0;
     let t = ms % dur;
@@ -210,7 +214,7 @@ window.AVATAR = (() => {
   function tick(now) {
     const dt = last ? Math.min(100, now - last) : 16; last = now;
     let any = false;
-    for (const p of players) if (p.playing && p.visible) { p.time += dt * p.speed; p.render(); any = true; }
+    for (const p of players) if (p.playing && p.visible) { p.time += dt * p.speed * (p.pace || 1); p.render(); any = true; }
     rafId = any ? requestAnimationFrame(tick) : 0; if (!any) last = 0;
   }
   const wake = () => { if (!rafId) { last = 0; rafId = requestAnimationFrame(tick); } };
@@ -254,7 +258,7 @@ window.AVATAR = (() => {
         drawProps(ctx, this.sc.props, sts, 'front');
         (this.sc.figs || []).forEach((f, i) => { if (f.label) { const good = f.good !== false; ctx.font = '700 15px Barlow, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = good ? '#1F7A4D' : COL.hl; ctx.fillText(f.label, f.lx ?? f.x ?? 0, vb[1] + 18); } });
       }
-      if (this.cap && cap !== this.lastCap) { this.cap.textContent = cap || ''; this.lastCap = cap; }
+      if (cap !== this.lastCap) { if (this.cap) this.cap.textContent = cap || ''; this.lastCap = cap; this.pace = paceFor(t => this.sc.custom ? this.customAt(t).cap : poseAt(this.figs[0], t).cap, this.time, cap); }
     }
     toggle() { this.playing = !this.playing; if (this.playing) wake(); return this.playing; }
     destroy() { players.delete(this); if (this.io) this.io.disconnect(); }
