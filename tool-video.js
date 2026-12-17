@@ -25,22 +25,23 @@
   };
 
   T.video = { title: 'Análisis de vídeo con IA', mount(el, opt = {}) {
-    let preset = opt.preset || 'sq2', view = opt.view || 'auto', frames = [], A = null, busy = false, raf = 0, cur = 0, W = 1, H = 1, fileUrl = null;
+    let SC = null, playT = 0, preset = opt.preset || 'sq2', view = opt.view || 'auto', frames = [], A = null, busy = false, raf = 0, cur = 0, W = 1, H = 1, fileUrl = null;
     el.innerHTML = `
     <div class="tsec"><div class="tlabel">1 · Prueba</div><div class="seg" id="v-pre" role="radiogroup">${Object.entries(PRESETS).map(([k, p]) => `<button type="button" role="radio" data-k="${k}"><b>${p.n}</b><small>${p.d}</small></button>`).join('')}</div></div>
     <div class="tsec"><div class="tlabel">2 · Cómo está grabado</div><div class="seg seg3" id="v-view" role="radiogroup"><button type="button" data-k="auto"><b>Automático</b><small>la app lo detecta</small></button><button type="button" data-k="front"><b>De frente</b><small>valgo, pelvis</small></button><button type="button" data-k="side"><b>De lado</b><small>rodilla, cadera, tronco</small></button></div></div>
     <div class="tip" id="v-tip"></div>
     <div class="tsec row"><label class="btn gold big" for="v-file"><span class="ic">●</span> Grabar o elegir vídeo</label><input type="file" id="v-file" accept="video/*" hidden></div>
     <div class="prog" hidden id="v-prog"><div></div></div><p class="stat" id="v-st" aria-live="polite"></p>
+    <div class="stage vstage" id="v-vs" hidden><video id="v-vid" playsinline muted preload="auto"></video><canvas id="v-pv" class="pv" hidden></canvas></div>
     <div id="v-out" hidden>
       <div id="v-verd"></div>
       <div class="stage"><canvas id="v-cv" width="640" height="360" aria-label="Vídeo con el esqueleto y los ángulos"></canvas></div>
-      <div class="player"><button class="ib" id="v-back" aria-label="Fotograma anterior">‹</button><button class="ib play" id="v-play" aria-label="Reproducir">▶</button><button class="ib" id="v-fwd" aria-label="Fotograma siguiente">›</button><input type="range" id="v-seek" min="0" max="1" step="0.01" value="0" aria-label="Posición"><select id="v-rate" aria-label="Velocidad"><option value="0.25">¼×</option><option value="0.5" selected>½×</option><option value="1">1×</option></select></div>
+      <div class="player"><button class="ib" id="v-back" aria-label="Fotograma anterior">‹</button><button class="ib play" id="v-play" aria-label="Reproducir">▶</button><button class="ib" id="v-fwd" aria-label="Fotograma siguiente">›</button><input type="range" id="v-seek" min="0" max="1" step="1" value="0" aria-label="Posición"><select id="v-rate" aria-label="Velocidad"><option value="0.25">¼×</option><option value="0.5" selected>½×</option><option value="1">1×</option></select></div>
       <canvas id="v-chart" class="chart" aria-label="Gráfica de ángulos"></canvas>
       <div id="v-res"></div>
       <div class="row gap"><button class="btn" id="v-share">Compartir imagen</button><button class="btn" id="v-again">Analizar otro vídeo</button></div>
     </div>
-    <video id="v-vid" playsinline muted preload="auto" class="hidvid"></video>`;
+`;
     const $ = s => el.querySelector(s), vid = $('#v-vid'), cv = $('#v-cv'), cx = cv.getContext('2d'), ch = $('#v-chart'), chx = ch.getContext('2d');
     const st = t => { $('#v-st').textContent = t; };
     const setSeg = (id, k) => el.querySelectorAll(id + ' button').forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
@@ -66,13 +67,15 @@
     async function analyze() {
       if (busy) return; busy = true; const prog = $('#v-prog'), bar = prog.firstElementChild; prog.hidden = false; bar.style.width = '2%';
       try {
-        st(PK.ready() ? 'Preparando…' : 'Cargando la IA de esqueleto (solo la primera vez, unos segundos)…');
-        await PK.get(1);
+        st(PK.ready() ? 'Leyendo el vídeo…' : 'Cargando la IA (solo la primera vez) y leyendo el vídeo…');
         const dur = vid.duration; if (!isFinite(dur) || dur <= 0) throw new Error('vídeo sin duración');
-        frames = []; let k = 0;
-        frames = await PK.scanVideo(vid, { fps: preset === 'land' ? 20 : 10, maxDim: 480,
-          onFrame: (c, L) => { if (k++ % 3 === 0) { cx.drawImage(c, 0, 0, cv.width, cv.height); if (L) PK.skeleton(cx, L, cv.width, cv.height, null, Math.max(1, cv.width / 420)); $('#v-out').hidden = false; } },
-          onProgress: (p) => { bar.style.width = (100 * p).toFixed(0) + '%'; st(`Analizando el movimiento… ${Math.round(100 * p)} %`); } });
+        const vs = $('#v-vs'), pv = $('#v-pv'), pg = pv.getContext('2d'); vs.hidden = false; pv.hidden = true; vid.hidden = false;
+        frames = []; let k = 0; const t0 = performance.now();
+        frames = await PK.scanVideo(vid, { fps: preset === 'land' ? 20 : 10, maxDim: 640,
+          onFrame: (c, L) => { if (vid.hidden === false) { vid.hidden = true; pv.hidden = false; pv.width = c.width; pv.height = c.height; } if (k++ % 2 === 0) { pg.drawImage(c, 0, 0); if (L) PK.skeleton(pg, L, c.width, c.height, null, Math.max(1, c.width / 420)); } },
+          onProgress: (p) => { bar.style.width = (100 * p).toFixed(0) + '%'; const sec = Math.round((performance.now() - t0) / 1000); st(p < .3 ? `Leyendo el vídeo… ${Math.round(p / .3 * 100)} %` : `Analizando el movimiento… ${Math.round((p - .3) / .7 * 100)} % · ${sec} s`); } });
+        vs.hidden = true; vid.pause();
+        SC = frames; cv.width = frames.cw || cv.width; cv.height = frames.ch || cv.height; W = vid.videoWidth; H = vid.videoHeight;
         const okN = frames.filter(f => f.L).length;
         if (okN < frames.length * .4) { const msg = PK.framing(frames.find(f => f.L)?.L); st('No se ve bien a la persona. ' + (msg || 'Graba con el cuerpo entero dentro, buena luz y fondo despejado.')); return; }
         $('#v-out').hidden = true; compute(); bar.style.width = '100%'; prog.hidden = true;
@@ -241,9 +244,13 @@
 
     /* ---------- dibujo ---------- */
     const nearest = t => { let lo = 0, hi = frames.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (frames[m].t < t) lo = m; else hi = m; } return Math.abs(frames[lo].t - t) <= Math.abs(frames[hi].t - t) ? lo : hi; };
+    let drawTok = 0;
     function drawFrame(i, live) {
-      const fr = frames[i]; if (!fr) return;
-      cx.drawImage(vid, 0, 0, cv.width, cv.height);
+      const fr = frames[i]; if (!fr || !SC) return; const tok = ++drawTok;
+      PK.shotImg(SC, fr.i ?? i).then(bm => { if (!bm || tok !== drawTok) return; cx.drawImage(bm, 0, 0, cv.width, cv.height); overlay(i, live); drawChart(); });
+    }
+    function overlay(i, live) {
+      const fr = frames[i];
       const L = fr.L, k = Math.max(1, cv.width / 420), w = cv.width, h = cv.height;
       if (!L) { PK.label(cx, 10, 30 * k, 'Sin persona en este fotograma', PK.C.warn, k); return; }
       if (live || !A) { PK.skeleton(cx, L, w, h, null, k); return; }
@@ -275,28 +282,29 @@
     function drawChart() {
       const w = ch.clientWidth || 320, h = 110, d = Math.min(2, devicePixelRatio || 1); ch.width = w * d; ch.height = h * d; chx.setTransform(d, 0, 0, d, 0, 0); chx.clearRect(0, 0, w, h);
       if (!A) return;
-      const T = vid.duration || 1, X = t => 8 + (w - 16) * t / T;
+      const T = frames.length ? frames[frames.length - 1].t || 1 : 1, X = t => 8 + (w - 16) * t / T;
       A.reps.forEach((r, i) => { chx.fillStyle = 'rgba(216,184,116,.12)'; chx.fillRect(X(frames[r.s].t), 0, Math.max(2, X(frames[r.e].t) - X(frames[r.s].t)), h); chx.fillStyle = '#d8b874'; chx.font = '700 11px Inter,sans-serif'; chx.fillText(String(i + 1), X(frames[r.b].t) - 3, 12); });
       const one = preset === 'sq1' && A.stance;
       const series = A.v === 'front' ? (one ? [[A.stance === 'R' ? 'vR' : 'vL', '#5cc8ff', 'Valgo ' + SIDE[A.stance]]] : [['vR', '#5cc8ff', 'Dcha.'], ['vL', '#f59e6b', 'Izq.']]) : [['knee', '#5cc8ff', 'Rodilla'], ['trunk', '#f59e6b', 'Tronco']];
       const all = series.flatMap(([k]) => A.S[k].filter(v => v != null)); const lo = Math.min(0, ...all), hi = Math.max(20, ...all), Y = v => h - 18 - (h - 32) * (v - lo) / (hi - lo || 1);
       if (A.v === 'front') { chx.strokeStyle = 'rgba(255,90,90,.6)'; chx.setLineDash([4, 4]); chx.beginPath(); chx.moveTo(8, Y(15)); chx.lineTo(w - 8, Y(15)); chx.stroke(); chx.strokeStyle = 'rgba(245,184,74,.5)'; chx.beginPath(); chx.moveTo(8, Y(10)); chx.lineTo(w - 8, Y(10)); chx.stroke(); chx.setLineDash([]); }
       series.forEach(([k, c, n], si) => { chx.strokeStyle = c; chx.lineWidth = 2; chx.beginPath(); let s0 = false; A.S[k].forEach((v, j) => { if (v == null) return; const x = X(frames[j].t), y = Y(v); s0 ? chx.lineTo(x, y) : chx.moveTo(x, y); s0 = true; }); chx.stroke(); chx.fillStyle = c; chx.font = '600 11px Inter,sans-serif'; chx.fillText(n, 8 + si * 90, h - 4); });
-      chx.fillStyle = '#fff'; chx.fillRect(X(vid.currentTime) - 1, 0, 2, h);
+      chx.fillStyle = '#fff'; chx.fillRect(X(frames[cur] ? frames[cur].t : 0) - 1, 0, 2, h);
     }
-    function goTo(i) { vid.pause(); cur = i; seek(frames[i].t).then(() => { drawFrame(i); drawChart(); $('#v-seek').value = frames[i].t; }); setPlay(false); }
+    function goTo(i) { stopPlay(); cur = Math.max(0, Math.min(frames.length - 1, i)); drawFrame(cur); $('#v-seek').max = frames.length - 1; $('#v-seek').value = cur; }
     const setPlay = on => { const b = $('#v-play'); b.textContent = on ? '❚❚' : '▶'; b.setAttribute('aria-label', on ? 'Pausa' : 'Reproducir'); };
-    const loop = () => { if (vid.paused || vid.ended) { setPlay(false); return; } cur = nearest(vid.currentTime); drawFrame(cur); drawChart(); $('#v-seek').value = vid.currentTime; raf = requestAnimationFrame(loop); };
-    $('#v-play').addEventListener('click', () => { if (!A) return; if (vid.paused) { vid.playbackRate = +$('#v-rate').value; if (vid.ended || vid.currentTime >= vid.duration - .05) vid.currentTime = 0; vid.play().then(() => { setPlay(true); loop(); }).catch(() => { }); } else vid.pause(); });
-    vid.addEventListener('pause', () => { cancelAnimationFrame(raf); setPlay(false); });
-    $('#v-rate').addEventListener('change', e => { vid.playbackRate = +e.target.value; });
-    $('#v-seek').addEventListener('input', e => { if (!A) return; $('#v-seek').max = vid.duration; goTo(nearest(+e.target.value)); });
-    $('#v-back').addEventListener('click', () => A && goTo(Math.max(0, cur - 1)));
-    $('#v-fwd').addEventListener('click', () => A && goTo(Math.min(frames.length - 1, cur + 1)));
-    ch.addEventListener('click', e => { if (!A) return; const r = ch.getBoundingClientRect(); goTo(nearest((e.clientX - r.left - 8) / (r.width - 16) * vid.duration)); });
-    vid.addEventListener('loadedmetadata', () => { $('#v-seek').max = vid.duration || 1; });
+    const stopPlay = () => { clearInterval(playT); playT = 0; setPlay(false); };
+    $('#v-play').addEventListener('click', () => { if (!A) return; if (playT) { stopPlay(); return; }
+      if (cur >= frames.length - 1) cur = 0; setPlay(true);
+      const dt = Math.max(30, ((frames[1]?.t - frames[0].t) || .1) * 1000 / +$('#v-rate').value);
+      playT = setInterval(() => { if (cur >= frames.length - 1) { stopPlay(); return; } cur++; drawFrame(cur); $('#v-seek').value = cur; }, dt); });
+    $('#v-rate').addEventListener('change', () => { if (playT) { stopPlay(); $('#v-play').click(); } });
+    $('#v-seek').addEventListener('input', e => { if (!A) return; goTo(+e.target.value); });
+    $('#v-back').addEventListener('click', () => A && goTo(cur - 1));
+    $('#v-fwd').addEventListener('click', () => A && goTo(cur + 1));
+    ch.addEventListener('click', e => { if (!A) return; const r = ch.getBoundingClientRect(); const T = frames[frames.length - 1].t; goTo(nearest((e.clientX - r.left - 8) / (r.width - 16) * T)); });
     $('#v-share').addEventListener('click', () => window.APP && APP.shareCanvas(cv, 'analisis-video.png'));
     const ro = new ResizeObserver(() => A && drawChart()); ro.observe(ch);
-    return () => { ro.disconnect(); vid.pause(); cancelAnimationFrame(raf); if (fileUrl) URL.revokeObjectURL(fileUrl); };
+    return () => { ro.disconnect(); vid.pause(); stopPlay(); if (fileUrl) URL.revokeObjectURL(fileUrl); };
   } };
 })();

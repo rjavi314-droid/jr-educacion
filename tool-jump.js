@@ -5,17 +5,18 @@
   const G = 9.81, ms = v => v == null ? '—' : Math.round(v * 1000) + ' ms', cm = v => v == null ? '—' : (v * 100).toFixed(1).replace('.', ',') + ' cm';
   const MODES = { cmj: ['CMJ', 'con contramovimiento'], sj: ['Squat jump', 'desde parado abajo'], dj: ['Drop jump', 'caída del cajón · RSI'], one: ['A una pierna', 'asimetría'] };
   T.jump = { title: 'Medidor de salto', mount(el) {
-    let SCAN = null, GY = 1, THR = .02, mode = 'cmj', slow = 1, fps = 30, M = { to: null, ld: null, c0: null }, busy = false, url = null, ser = null;
+    let ci = 0, SCAN = null, GY = 1, THR = .02, mode = 'cmj', slow = 1, fps = 30, M = { to: null, ld: null, c0: null }, busy = false, url = null, ser = null;
     el.innerHTML = `
     <div class="seg seg4" id="j-m">${Object.entries(MODES).map(([k, [n, d]]) => `<button type="button" data-k="${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
     <div class="tip"><b>Cómo grabar.</b> Móvil quieto en el suelo o a la altura del tobillo, a 2–3 m, viendo bien los pies. Mejor a <b>60 fps</b> (Ajustes › Cámara › Grabar vídeo) o en cámara lenta. Manos en la cintura, sin doblar las rodillas en el aire.</div>
     <div class="row gap wrap"><label class="btn gold big" for="j-file"><span class="ic">●</span> Grabar o elegir vídeo</label><input type="file" id="j-file" accept="video/*" hidden>
       <select id="j-slow" aria-label="Tipo de vídeo" style="width:auto"><option value="1">Vídeo normal</option><option value="4">Cámara lenta ×4 (120 fps)</option><option value="8">Cámara lenta ×8 (240 fps)</option></select></div>
     <div class="prog" hidden id="j-prog"><div></div></div><p class="stat" id="j-st"></p>
+    <div class="stage vstage" id="j-vs" hidden><video id="j-vid" playsinline muted preload="auto"></video><canvas id="j-pv" hidden></canvas></div>
     <div id="j-out" hidden>
       <div class="stage"><canvas id="j-cv" width="640" height="360" aria-label="Fotograma"></canvas></div>
       <div class="player"><button class="ib" id="j-b10" aria-label="10 fotogramas atrás">«</button><button class="ib" id="j-b1" aria-label="Fotograma anterior">‹</button><span class="tc" id="j-tc">0,000 s</span><button class="ib" id="j-f1" aria-label="Fotograma siguiente">›</button><button class="ib" id="j-f10" aria-label="10 fotogramas adelante">»</button></div>
-      <input type="range" id="j-seek" min="0" max="1" step="0.001" value="0" aria-label="Posición">
+      <input type="range" id="j-seek" min="0" max="1" step="1" value="0" aria-label="Posición">
       <div class="marks"><button class="mk" data-m="c0" id="j-mc0" hidden><small>Contacto</small><b>—</b></button><button class="mk" data-m="to"><small>Despegue</small><b>—</b></button><button class="mk" data-m="ld"><small>Aterrizaje</small><b>—</b></button></div>
       <p class="small muted" id="j-help">Toca un marcador para ir a su fotograma. Para corregirlo, muévete con ‹ › hasta el primer fotograma sin contacto (despegue) o con contacto (aterrizaje) y vuelve a tocar el marcador dos veces.</p>
       <div class="readout big3"><div><small>Altura</small><b id="j-h">—</b></div><div><small>Vuelo</small><b id="j-ft">—</b></div><div id="j-ctw" hidden><small>Contacto</small><b id="j-ct">—</b></div><div id="j-rsiw" hidden><small>RSI</small><b id="j-rsi">—</b></div></div>
@@ -23,7 +24,7 @@
     </div>
     <div id="j-hist"></div>
     <div class="ref"><b>Referencia orientativa (CMJ).</b> Adultos activos: hombres 35–45 cm, mujeres 25–35 cm. Asimetría entre piernas &gt;10–15 %: a vigilar. RSI en drop jump: &lt;1 bajo, 1–1,5 medio, &gt;1,5 bueno (m/s). Error del método con 60 fps: ±2–3 cm; con 30 fps, ±4–5 cm.</div>
-    <video id="j-vid" playsinline muted preload="auto" class="hidvid"></video>`;
+`;
     const $ = s => el.querySelector(s), vid = $('#j-vid'), cv = $('#j-cv'), cx = cv.getContext('2d');
     const seg = () => el.querySelectorAll('#j-m button').forEach(b => b.classList.toggle('on', b.dataset.k === mode));
     $('#j-m').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.k; seg(); ui(); if (ser) autoMarks(); });
@@ -32,9 +33,12 @@
     seg(); ui(); hist();
     setTimeout(() => PK.get(1).catch(() => { }), 300); // la IA se carga mientras grabas
     const seek = t => new Promise(r => { let d = false; const f = () => { if (d) return; d = true; vid.removeEventListener('seeked', f); r(); }; vid.addEventListener('seeked', f); vid.currentTime = Math.max(0, Math.min(vid.duration - .001, t)); setTimeout(f, 700); });
-    const show = async t => { await seek(t); draw(); };
+    const nearI = t => { const sh = SCAN && SCAN.shots; if (!sh || !sh.length) return 0; let lo = 0, hi = sh.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (sh[m].t < t) lo = m; else hi = m; } return Math.abs(sh[lo].t - t) <= Math.abs(sh[hi].t - t) ? lo : hi; };
+    const curT = () => SCAN && SCAN.shots[ci] ? SCAN.shots[ci].t : 0;
+    const showI = async i => { if (!SCAN) return; ci = Math.max(0, Math.min(SCAN.shots.length - 1, i)); const bm = await PK.shotImg(SCAN, ci); if (bm) { cx.drawImage(bm, 0, 0, cv.width, cv.height); draw(); } };
+    const show = t => showI(nearI(t));
     $('#j-file').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; e.target.value = ''; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f); vid.src = url; M = { to: null, ld: null, c0: null }; ser = null; $('#j-out').hidden = true; $('#j-st').textContent = 'Cargando vídeo…';
-      vid.addEventListener('loadeddata', async () => { const s = Math.min(1, 960 / Math.max(vid.videoWidth, vid.videoHeight)); cv.width = Math.round(vid.videoWidth * s); cv.height = Math.round(vid.videoHeight * s); $('#j-seek').max = vid.duration; fps = await measureFps(); analyze(); }, { once: true }); });
+      vid.addEventListener('loadeddata', async () => { $('#j-vs').hidden = false; vid.hidden = false; $('#j-pv').hidden = true; const s = Math.min(1, 960 / Math.max(vid.videoWidth, vid.videoHeight)); cv.width = Math.round(vid.videoWidth * s); cv.height = Math.round(vid.videoHeight * s); $('#j-seek').max = vid.duration; fps = await measureFps(); analyze(); }, { once: true }); });
     $('#j-again').addEventListener('click', () => $('#j-file').click());
     // fotogramas por segundo reales del vídeo (requestVideoFrameCallback); si no existe, 30
     async function measureFps() {
@@ -48,9 +52,12 @@
       try {
         $('#j-st').textContent = PK.ready() ? 'Buscando el salto…' : 'Cargando la IA (solo la primera vez)…'; await PK.get(1);
         const dur = vid.duration; let k = 0;
-        const pts = await PK.scanVideo(vid, { fps: Math.min(60, fps), every: fps > 40 ? 2 : 1, maxDim: 480,
-          onFrame: (c, L) => { if (k++ % 4 === 0) { cx.drawImage(c, 0, 0, cv.width, cv.height); if (L) PK.skeleton(cx, L, cv.width, cv.height, null, Math.max(1, cv.width / 420) * .8); } },
-          onProgress: p => { bar.style.width = (100 * p).toFixed(0) + '%'; $('#j-st').textContent = `Buscando el salto… ${Math.round(100 * p)} %`; } });
+        const pv = $('#j-pv'), pg = pv.getContext('2d');
+        const pts = await PK.scanVideo(vid, { fps: Math.min(60, fps), every: fps > 40 ? 2 : 1, maxDim: 640,
+          onFrame: (c, L) => { if (!vid.hidden) { vid.hidden = true; pv.hidden = false; pv.width = c.width; pv.height = c.height; } if (k++ % 3 === 0) { pg.drawImage(c, 0, 0); if (L) PK.skeleton(pg, L, c.width, c.height, null, Math.max(1, c.width / 420) * .8); } },
+          onProgress: p => { bar.style.width = (100 * p).toFixed(0) + '%'; $('#j-st').textContent = p < .3 ? `Leyendo el vídeo… ${Math.round(p / .3 * 100)} %` : `Buscando el salto… ${Math.round((p - .3) / .7 * 100)} %`; } });
+        $('#j-vs').hidden = true; vid.pause();
+        cv.width = pts.cw; cv.height = pts.ch; $('#j-seek').max = pts.shots.length - 1;
         ser = pts; SCAN = pts; autoMarks(); if (M.to != null) await refine(); pr.hidden = true;
         $('#j-out').hidden = false; $('#j-st').textContent = M.to != null && M.ld != null ? `Salto encontrado (${fps} fps). Revisa los fotogramas de despegue y aterrizaje.` : 'No he encontrado el salto solo: marca el despegue y el aterrizaje a mano.';
         await show(M.to ?? 0);
@@ -103,15 +110,15 @@
     }
     let lastTap = { m: null, t: 0 };
     el.querySelectorAll('.mk').forEach(b => b.addEventListener('click', async () => { const m = b.dataset.m, now = performance.now();
-      if (lastTap.m === m && now - lastTap.t < 600 || M[m] == null) { M[m] = vid.currentTime; marks(); calc(); APP.toast('Marcado en este fotograma'); lastTap = { m: null, t: 0 }; return; }
+      if (lastTap.m === m && now - lastTap.t < 600 || M[m] == null) { M[m] = curT(); marks(); calc(); APP.toast('Marcado en este fotograma'); lastTap = { m: null, t: 0 }; return; }
       lastTap = { m, t: now }; await show(M[m]); }));
-    const stepF = n => show(vid.currentTime + n / fps);
+    const stepF = n => showI(ci + n);
     $('#j-b1').addEventListener('click', () => stepF(-1)); $('#j-f1').addEventListener('click', () => stepF(1)); $('#j-b10').addEventListener('click', () => stepF(-10)); $('#j-f10').addEventListener('click', () => stepF(10));
-    $('#j-seek').addEventListener('input', e => show(+e.target.value));
+    $('#j-seek').addEventListener('input', e => showI(+e.target.value));
     function draw(Lx) {
-      cx.drawImage(vid, 0, 0, cv.width, cv.height); const k = Math.max(1, cv.width / 420);
-      $('#j-tc').textContent = vid.currentTime.toFixed(3).replace('.', ',') + ' s'; $('#j-seek').value = vid.currentTime;
-      const t = vid.currentTime, near = (a) => a != null && Math.abs(a - t) < .5 / fps;
+      const k = Math.max(1, cv.width / 420), t = curT();
+      $('#j-tc').textContent = t.toFixed(3).replace('.', ',') + ' s'; $('#j-seek').value = ci;
+      const near = (a) => a != null && Math.abs(a - t) < .5 / fps;
       const tag = near(M.to) ? 'DESPEGUE' : near(M.ld) ? 'ATERRIZAJE' : near(M.c0) ? 'CONTACTO' : (M.to != null && M.ld != null && t > M.to && t < M.ld ? 'EN EL AIRE' : '');
       if (Lx) PK.skeleton(cx, Lx, cv.width, cv.height, null, k * .8);
       if (tag) PK.label(cx, 8, 30 * k, tag, tag === 'EN EL AIRE' ? PK.C.blue : PK.C.gold, k * 1.2);

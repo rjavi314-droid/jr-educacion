@@ -55,8 +55,10 @@
     vid.pause(); vid.currentTime = 0; await new Promise(r => { vid.addEventListener('seeked', r, { once: true }); setTimeout(r, 800); });
     vid.playbackRate = rate; vid.requestVideoFrameCallback(cb);
     vid.play().catch(() => { done = true; res(null); });
+    setTimeout(() => { if (!shots.length && !pend) { done = true; vid.pause(); res(null); } }, 3500); // no llegan fotogramas: plan B
     setTimeout(finish, (vid.duration / rate + 8) * 1000);
   });
+  PK.shotImg = (() => { const cache = new Map(); return async (scan, i) => { const k = scan.shots[i]; if (!k) return null; if (cache.has(k)) return cache.get(k); const p = createImageBitmap(k.b); cache.set(k, p); if (cache.size > 40) { const f = cache.keys().next().value; const old = cache.get(f); cache.delete(f); old.then(b => b.close && b.close()); } return p; }; })();
   PK.detectShot = async (scan, i) => { const s = scan.shots && scan.shots[i]; if (!s) return null; const c = Object.assign(document.createElement('canvas'), { width: scan.cw, height: scan.ch }); const bm = await createImageBitmap(s.b); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); return PK.detect(c, { reset: true, smooth: false }); };
   PK.scanVideo = async (vid, o = {}) => {
     const fps = o.fps || 10, maxDim = o.maxDim || 480, step = 1 / fps, onP = o.onProgress || (() => { }), onF = o.onFrame || (() => { });
@@ -88,7 +90,10 @@
     // plan B (sin requestVideoFrameCallback): saltos, con pocos fotogramas
     const n = Math.max(2, Math.min(o.maxFrames || 120, Math.floor(dur * fps)));
     const seek = t => new Promise(r => { let d = false; const f = () => { if (d) return; d = true; vid.removeEventListener('seeked', f); r(); }; vid.addEventListener('seeked', f); vid.currentTime = t; setTimeout(f, 600); });
-    for (let i = 0; i < n; i++) { const t = Math.min(dur - .03, i * dur / n); await seek(t); g.drawImage(vid, 0, 0, cw, chh); const L = await PK.detect(c, i === 0 ? { reset: true, smooth: true, complexity: o.complexity ?? 1 } : {}); out.push({ t, L }); onF(c, L, t); onP((i + 1) / n, out.length); }
+    out.shots = []; out.cw = cw; out.ch = chh;
+    for (let i = 0; i < n; i++) { const t = Math.min(dur - .03, i * dur / n); await seek(t); g.drawImage(vid, 0, 0, cw, chh);
+      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .82)); out.shots.push({ t, b });
+      const L = await PK.detect(c, i === 0 ? { reset: true, smooth: true, complexity: o.complexity ?? 1 } : {}); out.push({ t, L, i }); onF(c, L, t); onP((i + 1) / n, out.length); }
     return out;
   };
 

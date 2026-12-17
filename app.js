@@ -1,7 +1,7 @@
 /* JR Educación · Prevención — lógica de la app */
 (() => {
 'use strict';
-const KEY = 'prevencion-practica-v1';
+const KEY = 'prevencion-practica-v1', VERSION = '17-dic · 3';
 let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { S = {}; }
 S.steps = S.steps || {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
@@ -80,7 +80,7 @@ const unitsOf = b => {
     ['Mira cómo se hace', () => animBox(SA[s.c], 'Cómo se hace') + `<div class="lbl2">Qué haces</div><p class="txt">${link(s.h)}</p>`],
     ['Hazlo y observa', () => `<div class="lbl2">Qué miras</div><p class="txt">${link(s.m)}</p>` + toolBtns(s.c)],
     [s.back ? 'Anota lo que responde' : 'Mide y anota', () => recHTML(s)],
-    ['Interpreta', () => `<div class="concept"><b>Concepto.</b> ${link(s.k)}</div>` + ejBox(s.c)],
+    ['Interpreta: concepto y ejemplo resuelto', () => `<div class="concept"><b>Concepto.</b> ${link(s.k)}</div>` + ejBox(s.c)],
     ['Cambiad los papeles', () => `<p class="txt">Ahora tu pareja te evalúa a ti: repetid los pasos 2 y 3. Si vais justos de tiempo, anotad solo el resultado principal.</p>`]] }));
   if (B.fix) u.push({ c: b === 'rodilla' ? 'RX' : 'HX', t: 'Del hallazgo al ejercicio', s: 'Corrige y vuelve a medir', steps: [['Busca tu hallazgo en la tabla', () => fixTable(B.fix, b) + `<p class="small muted" style="margin-top:8px">${b === 'rodilla' ? '<b>Cadena cerrada primero</b> ante una disfunción (diap. 18). <b>Isométricos</b> calman el dolor del tendón, pero no sustituyen la carga progresiva (diap. 27).' : '<b>Primero el rango, después el control:</b> si solo estiras, el rango no se queda.'}</p>`], ['Haz el ejercicio con su dosis', () => '<p class="txt">Toca el nombre del ejercicio en la tabla para ver la animación. Respeta la dosis y el semáforo del dolor.</p>'], ['Re-test: repite la prueba', () => `<p class="txt">Misma prueba, mismas condiciones (misma distancia y altura del móvil). Anota el resultado en la columna <b>Re-test</b> de la estación.</p>` + (b === 'rodilla' ? toolBtns('R2') : toolBtns('H5'))], ['Escribe tu conclusión', () => ta(b === 'rodilla' ? 'res_rod' : 'res_hom', 'Hallazgo, ejercicio y si cambió el re-test')]] });
   if (b === 'espalda') { u.push({ c: 'EX', t: '¿Qué intolerancia tiene mi pareja?', s: 'Tu conclusión', steps: [['Elige tu hipótesis', () => `<select data-k="hipotesis" aria-label="Hipótesis"><option value="">Elige…</option><option>Flexión</option><option>Extensión</option><option>Rotación con extensión</option><option>Estabilidad ante la carga</option><option>Carga (compresión)</option></select>`], ['Las dos pruebas que te dieron la pista', () => ta('pistas', '')], ['¿Acertaste? Si no, ¿qué prueba te engañó?', () => ta('acerte', '')]] });
@@ -106,7 +106,7 @@ const answersHTML = () => `<ol class="small muted" style="padding-left:18px;marg
 const ticketEnd = () => `<label class="chk"><input type="checkbox" data-k="videos"> He borrado los vídeos de mi pareja</label><div class="row gap wrap" style="margin-top:10px"><button class="btn gold" data-act="copy">Copiar mis resultados</button><button class="btn" data-act="share">Enviar</button></div><p class="small muted" style="margin-top:8px">Pega el resumen en un mensaje o correo al profesor.</p>`;
 const toolBtn = (id, label, opt) => `<a class="toolbtn" href="#medir/${id}${opt ? '?' + new URLSearchParams(opt) : ''}">${svg(id)}${esc(label)}</a>`;
 const toolBtns = c => { const l = (window.TOOLMAP || {})[c]; return l ? `<div class="lbl2">Mídelo con la app</div><div class="toolbtns">${l.map(([id, lab, o]) => toolBtn(id, lab, o)).join('')}</div>` : ''; };
-const ejBox = c => { const e = EJ[c]; if (!e) return ''; return `<details class="ej"><summary>Ejemplo resuelto · ${esc(e.n)}</summary><ol><li><b>Lo que veo</b>${esc(e.v)}</li><li><b>Cómo lo mido</b>${esc(e.m)}</li><li><b>Qué significa</b>${esc(e.s)}</li><li><b>Qué hago</b>${esc(e.h)}</li></ol></details>`; };
+const ejBox = c => { const e = EJ[c]; if (!e) return ''; return `<details class="ej" open><summary>Ejemplo resuelto · ${esc(e.n)}</summary><ol><li><b>Lo que veo</b>${esc(e.v)}</li><li><b>Cómo lo mido</b>${esc(e.m)}</li><li><b>Qué significa</b>${esc(e.s)}</li><li><b>Qué hago</b>${esc(e.h)}</li></ol></details>`; };
 const recRow = (r, first) => { const cols = r.cols || LR;
   const cells = [0, 1, 2].map(i => { const lab = esc(r.l + ' · ' + cols[i]); if (r.sel) return `<select data-k="${r.k}.${i}" aria-label="${lab}">${r.sel.map(o => `<option>${esc(o)}</option>`).join('')}</select>`; return `<input type="text" data-k="${r.k}.${i}" aria-label="${lab}" ${r.n ? 'inputmode="decimal"' : ''}>`; }).join('');
   const hd = first || r.cols ? `<div class="rr hd"><span class="lb"></span>${cols.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : '';
@@ -280,16 +280,24 @@ function renderBlock(b, focus) {
 }
 const unitHTML = u => { const done = unitDone(u);
   return `<div class="stn ${done ? 'done' : ''}" data-c="${u.c}" id="u-${u.c}"><div class="sh"><span class="code">${/^[RHE]\d$/.test(u.c) ? u.c : '★'}</span><div class="tt"><b>${esc(u.t)}</b>${u.s ? `<small>${esc(u.s)}</small>` : ''}</div><span class="dots">${u.steps.map((_, i) => `<i class="${S.steps[sid(u.c, i)] ? 'on' : ''}"></i>`).join('')}</span><span class="chev"></span></div>
-  <div class="stb"><div class="steps">${u.steps.map(([t, f], i) => `<div class="step ${S.steps[sid(u.c, i)] ? 'done' : ''}" data-i="${i}"><div class="sp" data-n="${i + 1}"><b>${esc(t)}</b><span class="nowtag">AHORA</span></div><div class="sc">${f()}<button type="button" class="btn ${i === u.steps.length - 1 ? 'gold' : ''} small donebtn">${S.steps[sid(u.c, i)] ? '✓ Hecho' : i === u.steps.length - 1 ? 'Hecho · terminar' : 'Hecho · siguiente paso'}</button></div></div>`).join('')}</div></div></div>`; };
+  <div class="stb"><div class="steps">${u.steps.map(([t, f], i) => `<div class="step ${S.steps[sid(u.c, i)] ? 'done' : ''}" data-i="${i}"><div class="sp" data-n="${i + 1}"><b>${esc(t)}</b><span class="nowtag">AHORA</span></div><div class="sc">${f()}<button type="button" class="btn ${i === u.steps.length - 1 ? 'gold' : ''} small donebtn">${S.steps[sid(u.c, i)] ? '↺ Desmarcar este paso' : i === u.steps.length - 1 ? 'Hecho · terminar' : 'Hecho · siguiente paso'}</button></div></div>`).join('')}</div></div></div>`; };
 const unitSteps = el => [...el.querySelectorAll('.step')];
 function markNow(el) { const steps = unitSteps(el); steps.forEach(s => s.classList.remove('now')); const n = steps.find(s => !s.classList.contains('done')); if (n) n.classList.add('now'); return n; }
 function openUnit(el) { el.classList.add('open'); const n = markNow(el); unitSteps(el).forEach(s => s.classList.remove('open')); (n || unitSteps(el)[0]).classList.add('open'); requestAnimationFrame(() => mountIn(el)); }
 function toggleUnit(el) { if (el.classList.contains('open')) { el.classList.remove('open'); unmountIn(el); } else openUnit(el); }
 function toggleStep(st) { const open = !st.classList.contains('open'); st.classList.toggle('open', open); if (open) requestAnimationFrame(() => mountIn(st)); else unmountIn(st); }
+function undoStep(st) {
+  const el = st.closest('.stn'), c = el.dataset.c, i = +st.dataset.i, id = sid(c, i), last = i === el.querySelectorAll('.step').length - 1;
+  delete S.steps[id]; S['_auto_' + id] = 1; save(); st.classList.remove('done');
+  st.querySelector('.donebtn').textContent = last ? 'Hecho · terminar' : 'Hecho · siguiente paso';
+  el.querySelectorAll('.dots i')[i]?.classList.remove('on'); el.classList.remove('done');
+  unitSteps(el).forEach(s => s.classList.remove('now')); st.classList.add('now', 'open'); refreshProgress(); toast('Paso desmarcado: puedes repetirlo');
+}
 function doneStep(st) {
+  if (st.classList.contains('done')) { undoStep(st); return; }
   const el = st.closest('.stn'), c = el.dataset.c, i = +st.dataset.i, id = sid(c, i);
   S.steps[id] = true; save(); st.classList.add('done'); st.classList.remove('open'); unmountIn(st);
-  st.querySelector('.donebtn').textContent = '✓ Hecho';
+  st.querySelector('.donebtn').textContent = '↺ Desmarcar este paso';
   el.querySelectorAll('.dots i')[i]?.classList.add('on');
   const n = markNow(el); refreshProgress(); if (navigator.vibrate) navigator.vibrate(12);
   if (n) { n.classList.add('open'); requestAnimationFrame(() => { mountIn(n); n.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }); return; }
@@ -381,10 +389,12 @@ function confetti() {
 const swOK = 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !/claudeusercontent|claude\.ai/.test(location.host);
 if (swOK) {
   navigator.serviceWorker.register('sw.js').then(reg => { reg.update().catch(() => { }); }).catch(() => { });
+  let reloaded = false; const hadCtrl = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl && !reloaded) { reloaded = true; location.reload(); } });
   navigator.serviceWorker.addEventListener('message', e => { if (e.data?.type === 'cached') { $('offl').classList.add('on'); if (!S._offToast) { S._offToast = 1; save(); toast('✓ App lista para usar sin conexión'); } } if (e.data?.type === 'progress') { $('offl').title = `Descargando para usar sin conexión… ${e.data.p} %`; } });
   navigator.serviceWorker.ready.then(r => { r.active && r.active.postMessage({ type: 'status' }); });
 }
 
 /* ---------- arranque ---------- */
+const fv = document.querySelector('.foot'); if (fv) fv.insertAdjacentHTML('afterbegin', `<b>Versión ${VERSION}</b> · `);
 who(); refreshProgress(); route();
 })();

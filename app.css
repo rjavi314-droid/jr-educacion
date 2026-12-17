@@ -325,3 +325,5 @@ nav.tabs a.on{color:var(--gold)}nav.tabs a.on svg{transform:translateY(-1px) sca
 .toast.on{opacity:1;transform:translateX(-50%)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:90}
 .foot{text-align:center;font-size:11px;color:var(--muted2);margin:24px 0 6px}.foot a{color:var(--muted)}
+.vstage{align-items:center}.vstage video,.vstage canvas{display:block;width:100%;height:auto;max-height:62vh;object-fit:contain}
+.vstage [hidden]{display:none!important}
