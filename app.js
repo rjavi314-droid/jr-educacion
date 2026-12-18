@@ -1,7 +1,7 @@
 /* JR Educación · Prevención — lógica de la app */
 (() => {
 'use strict';
-const KEY = 'prevencion-practica-v1', VERSION = '18-dic · 8';
+const KEY = 'prevencion-practica-v1', VERSION = '18-dic · 9';
 let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { S = {}; }
 S.steps = S.steps || {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
@@ -17,7 +17,7 @@ const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('o
 let AC = null;
 const unlock = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume && AC.resume(); } catch (e) { } };
 const beep = (n = 1, f = 880) => { try { unlock(); for (let i = 0; i < n; i++) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; o.connect(g); g.connect(AC.destination); const t0 = AC.currentTime + i * .3; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.35, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .22); o.start(t0); o.stop(t0 + .25); } } catch (e) { } };
-const setField = (k, v) => { S[k] = v; save(); document.querySelectorAll(`[data-k="${CSS.escape(k)}"]`).forEach(el => { if (el.type === 'checkbox') el.checked = !!v; else el.value = v; }); interp(); autoSteps(); };
+const setField = (k, v) => { S[k] = v; save(); if (window._toolBack && location.hash.startsWith('#medir/')) { const bb = document.querySelector('.backbar'); if (bb) { bb.classList.add('pulse'); bb.textContent = '✓ Guardado · ‹ Volver a la práctica'; } } document.querySelectorAll(`[data-k="${CSS.escape(k)}"]`).forEach(el => { if (el.type === 'checkbox') el.checked = !!v; else el.value = v; }); interp(); autoSteps(); };
 const shareCanvas = (cv, name) => cv.toBlob(async b => { if (!b) return; const f = new File([b], name, { type: 'image/png' });
   try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'JR Educación' }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
@@ -223,9 +223,10 @@ const route = () => {
   $('top').classList.toggle('sub', sub);
   const title = { inicio: 'Prevención', practica: 'Práctica', medir: 'Mediciones', dicc: 'Diccionario', res: 'Resultados' };
   $('ttl').textContent = title[view] || 'Prevención';
+  if (view !== 'tool') window._toolBack = null;
   if (view === 'inicio') renderHome();
   else if (view === 'practica') renderBlocks();
-  else if (view === 'bloque') renderBlock(parts[1], parts[2]);
+  else if (view === 'bloque') renderBlock(parts[1], parts[2], parts[3]);
   else if (view === 'medir') renderTools();
   else if (view === 'tool') renderTool(parts[1], Object.fromEntries(q));
   else if (view === 'dicc') renderDicc(q.get('q') || '');
@@ -234,7 +235,7 @@ const route = () => {
   curView = location.hash;
 };
 window.addEventListener('hashchange', route);
-$('back').addEventListener('click', () => { const { parts } = parseHash(); if (history.length > 1 && document.referrer !== '' || window._navd) history.back(); else location.hash = '#' + parts[0]; });
+$('back').addEventListener('click', () => { if (window._toolBack && location.hash.startsWith('#medir/')) { location.hash = window._toolBack; return; } const { parts } = parseHash(); if (history.length > 1 && document.referrer !== '' || window._navd) history.back(); else location.hash = '#' + parts[0]; });
 window.addEventListener('hashchange', () => { window._navd = true; }, { once: true });
 $('pill').addEventListener('click', () => { location.hash = '#practica'; });
 
@@ -267,7 +268,7 @@ function renderBlocks() {
 }
 
 /* bloque con unidades y pasos */
-function renderBlock(b, focus) {
+function renderBlock(b, focus, stepI) {
   const B = BLK.find(x => x.id === b); if (!B) { location.hash = '#practica'; return; }
   const us = unitsOf(b);
   $('ttl').textContent = B.n.replace(/^Bloque \d · /, '');
@@ -284,7 +285,7 @@ function renderBlock(b, focus) {
   });
   // abre la unidad indicada o la primera sin terminar
   const target = (focus && root.querySelector(`.stn[data-c="${focus}"]`)) || [...root.querySelectorAll('.stn')].find(s => !s.classList.contains('done'));
-  if (target) { openUnit(target); if (focus) setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
+  if (target) { openUnit(target); if (focus) setTimeout(() => { const st = stepI != null && target.querySelector(`.step[data-i="${stepI}"]`); const el2 = st || target; window.scrollTo({ top: el2.getBoundingClientRect().top + window.scrollY - 76, behavior: 'smooth' }); }, 150); }
 }
 /* fases dentro de cada articulación */
 const PHASES = {
@@ -336,7 +337,9 @@ function renderTool(id, opt) {
   if (!t || !T) { location.hash = '#medir'; return; }
   $('ttl').textContent = t.n;
   const hasTut = window.Tutor && Tutor.has(id), secs = hasTut ? Tutor.length(id) : 0;
-  $('v-tool').innerHTML = `<div class="thead"><div class="eyebrow">${t.ai ? 'Medición con IA' : 'Medición'}</div><h2>${esc(t.n)}</h2><p>${esc(t.d)}</p></div>
+  const fromC = (opt.from || '').toUpperCase(), fromB = fromC && Object.keys(window.BLOCKS || {}).find(k => window.BLOCKS[k].st.some(s => s.c === fromC));
+  const backTo = fromB ? `#practica/${fromB}/${fromC}/2` : null; window._toolBack = backTo;
+  $('v-tool').innerHTML = (backTo ? `<a class="backbar" href="${backTo}">‹ Volver a ${esc(fromC)} · Mide y anota</a>` : '') + `<div class="thead"><div class="eyebrow">${t.ai ? 'Medición con IA' : 'Medición'}</div><h2>${esc(t.n)}</h2><p>${esc(t.d)}</p></div>
   ${hasTut ? `<button type="button" class="tutcard" id="tut-go"><span class="pl">▶</span><span><b>Vídeo: cómo se usa</b><small>${secs < 60 ? secs + ' s' : Math.floor(secs / 60) + ' min ' + (secs % 60 ? secs % 60 + ' s' : '')} · con voz y subtítulos</small></span></button>` : ''}<div id="tool-body"></div>`;
   if (hasTut) { $('tut-go').addEventListener('click', () => { APP.unlock && APP.unlock(); Tutor.open(id); }); const seen = S._tut || (S._tut = {}); if (!seen[id]) { seen[id] = 1; save(); setTimeout(() => { if (location.hash.startsWith('#medir/' + id)) Tutor.open(id); }, 350); } }
   try { toolCleanup = T.mount($('tool-body'), opt) || null; } catch (e) { $('tool-body').innerHTML = `<p class="note warn">No se pudo abrir esta herramienta: ${esc(e.message)}</p>`; }
