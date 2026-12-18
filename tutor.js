@@ -215,7 +215,7 @@
     { cap: 'Elige en qué prueba guardarlo, por ejemplo dorsiflexión derecha, y pulsa «Guardar». «Poner a cero» sirve para medir desde una posición de partida.', d: 8, f: menuScene('4 · Guarda el dato', [['Poner a cero', 'punto de partida'], ['Guardar en…', 'Dorsiflexión · dcha.'], ['Guardar', 'en mi registro']], 2, { cols: 1, bh: 56 }) }
   ] };
   TUT.pared = { n: 'Dorsiflexión en pared', s: [
-    { cap: 'Esta prueba mide cuánto se dobla el tobillo. Pon el pie mirando a la pared, alineado con una cinta métrica pegada en el suelo.', d: 8, f: (g, t, p) => pared(g, t, p, 0) },
+    { cap: 'Esta prueba mide cuánto se dobla el tobillo. Ponte medio arrodillado frente a la pared, con la rodilla de atrás en el suelo y el pie de delante mirando a la pared, alineado con una cinta métrica pegada al suelo.', d: 8, f: (g, t, p) => pared(g, t, p, 0) },
     { cap: 'Lleva la rodilla a tocar la pared sin levantar el talón. Si llega, aleja un poco el pie y repite hasta encontrar la distancia máxima.', d: 9, f: (g, t, p) => pared(g, t, p, 1) },
     { cap: 'Mide en centímetros de la pared al dedo gordo y escríbelo. La app lo pasa a grados y compara la pierna derecha con la izquierda.', d: 9, f: menuScene('Escribe los centímetros', [['Derecha', '8,0 cm → 29°'], ['Izquierda', '12,5 cm → 45°'], ['Re-test', 'después del ejercicio']], 0, { cols: 1, bh: 58 }) }
   ] };

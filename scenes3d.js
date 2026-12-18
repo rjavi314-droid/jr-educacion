@@ -112,11 +112,13 @@ salto_encogido: { t: 'Salto con rodillas al pecho', cam: 'side', az: -18, el: -5
     { d: 500, h: 300, y: 0, B: 6, T: 0, hR: 12, hL: 12, kR: 16, kL: 16, fR: 10, fL: 10, sR: 10, sL: 10, eR: 20, eL: 20 }] }] },
 
 dorsiflexion: { t: 'Prueba de la rodilla a la pared', cam: 'side', az: -12,
-  props: [{ k: 'wall', x: .55, z: .41, w: 1.3, h: 2, d: .06 }, { k: 'tape', segs: [[[0, .38], [0, .02]]] }],
-  figs: [{ ax: 'rA', low: ['rA'], base: { hL: -22, kL: 25, fL: 22, aL: -5, sR: 18, sL: 18, eR: 112, eL: 112, bR: 12, bL: 12 }, kfs: [
-    { d: 600, h: 500, hR: 12, kR: 16, fR: 4, c: 'Frente a la pared, pie de delante sobre la cinta y el otro atrás' },
-    { d: 1500, h: 1200, hR: 34, kR: 86, fR: 52, sR: 6, sL: 6, eR: 130, eL: 130, c: 'Lleva la rodilla a tocar la pared sin levantar el talón' },
-    { d: 1100, h: 400, hR: 12, kR: 16, fR: 4, sR: 18, sL: 18, eR: 112, eL: 112, c: 'Aleja el pie hasta que apenas toque. Mide del dedo gordo a la pared (normal ≥ 12,5 cm)' }] }] },
+  props: [{ k: 'wall', x: .55, z: .55, w: 1.3, h: 2, d: .06 }, { k: 'tape', segs: [[[0, .52], [0, .02]]] }],
+  figs: [{ ax: 'rA', low: ['rA', 'lK'], base: { aL: -4, hL: -6, kL: 92, fL: -35, sR: 78, sL: 78, eR: 8, eL: 8 }, kfs: [
+    { d: 700, h: 900, hR: 92, kR: 92, fR: 2, c: 'Medio arrodillado frente a la pared: la rodilla de atrás apoyada en el suelo y el pie de delante sobre la cinta, mirando a la pared' },
+    { d: 1600, h: 1300, hR: 76, kR: 122, fR: 32, c: 'Lleva la rodilla de delante hacia la pared hasta tocarla, sin levantar el talón y sin que la rodilla se vaya hacia dentro' },
+    { d: 900, h: 300, hR: 92, kR: 92, fR: 2, c: 'Si toca, aleja el pie 1 cm y repite' },
+    { d: 1600, h: 1300, hR: 76, kR: 118, fR: 28, c: 'La distancia máxima es la última en la que la rodilla toca con el talón apoyado' },
+    { d: 900, h: 1200, hR: 92, kR: 92, fR: 2, c: 'Mide del dedo gordo a la pared. Normal: unos 12,5 cm o más. Mejor de 2 intentos por lado' }] }] },
 
 sentadilla: { t: 'Sentadilla', cam: 'q',
   figs: [{ kfs: [
