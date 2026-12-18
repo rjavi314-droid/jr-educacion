@@ -28,6 +28,11 @@ brazos_arriba: { t: 'Brazos por encima de la cabeza', cam: 'q', az: 25,
     { d: 500, h: 400, sR: 0, sL: 0, c: 'De pie, brazos estirados a los lados' },
     { d: 1800, h: 900, sR: 178, sL: 178, c: 'Sube los brazos por delante hasta junto a las orejas' },
     { d: 1500, h: 300, sR: 0, sL: 0, c: 'Observa: ¿abre los brazos en «Y»? ¿se abren las costillas y se arquea la espalda?' }] }] },
+bisagra_muslos: { t: 'Bisagra con manos en muslos', cam: 'side', az: -14,
+  figs: [{ ax: 'rA', base: { aR: 4, aL: 4 }, kfs: [
+    { d: 500, h: 500, kR: 6, kL: 6, fR: 4, fL: 4, sR: 8, sL: 8, eR: 8, eL: 8, c: 'De pie, manos apoyadas en la parte delantera de los muslos' },
+    { d: 1800, h: 700, B: 58, hR: 80, hL: 80, kR: 22, kL: 22, fR: 4, fL: 4, sR: 40, sL: 40, eR: 6, eL: 6, c: 'Lleva la cadera atrás y desliza las manos hasta las rodillas, espalda recta' },
+    { d: 1500, h: 300, B: 0, hR: 0, hL: 0, kR: 6, kL: 6, fR: 4, fL: 4, sR: 8, sL: 8, eR: 8, eL: 8, c: 'Observa: ¿dobla la cadera o redondea la espalda?' }] }] },
 saltos_suaves: { t: 'Saltos suaves', cam: 'q', az: -10, el: -8,
   figs: [{ base: { aR: 4, aL: 4, eR: 60, eL: 60 }, kfs: [
     { d: 500, h: 200, c: 'Saltitos suaves en el sitio, sin parar' },

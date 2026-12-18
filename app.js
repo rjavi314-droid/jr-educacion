@@ -1,7 +1,7 @@
 /* JR Educación · Prevención — lógica de la app */
 (() => {
 'use strict';
-const KEY = 'prevencion-practica-v1', VERSION = '18-dic · 3';
+const KEY = 'prevencion-practica-v1', VERSION = '18-dic · 4';
 let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { S = {}; }
 S.steps = S.steps || {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
@@ -77,7 +77,7 @@ const BLK = [
 const KEYS = { rodilla: 'La rodilla suele pagar lo que no hacen la cadera y el tobillo. Se valora <b>hacia arriba y hacia abajo</b>.', hombro: 'El dolor de hombro suele explicarse por <b>movilidad, estabilidad, fuerza o técnica</b> (diap. 35). Cada estación mira una.', espalda: 'No buscamos «la estructura rota» (diap. 54): buscamos <b>qué lo provoca: flexión, extensión, rotación o carga</b> (diap. 61). Recibes un sobre con un paciente simulado: responde como dice tu tarjeta; tu pareja deduce tu intolerancia.', calentamiento: 'Antes de medir, <b>mira</b>. Escribe tu primera sospecha sobre tu pareja: luego comprobarás si las pruebas la confirman.', reto: '8 min para preparar, 3 min para presentar y demostrar un ejercicio. Después, el ticket de salida.' };
 
 const unitsOf = b => {
-  if (b === 'calentamiento') return [{ c: 'C1', t: 'Calentamiento observacional', s: 'Mira a tu pareja moverse', steps: [['Haz los ejercicios y observa', () => animBox(['marcha', 'sentadilla', 'zancada', 'bisagra', 'brazos_arriba', 'saltos_suaves'], 'Los 6 ejercicios') + warmTable()], ['Anota tu primera sospecha', () => ta('sospecha', 'Qué me ha llamado la atención y en qué prueba creo que se confirmará')], ['Aprende el pie trípode', () => `<p class="txt">Peso repartido entre <b>talón, base del dedo gordo y base del quinto dedo</b>. Lo usarás en todo el tren inferior.</p>` + animBox(['pie_tripode'])]] },
+  if (b === 'calentamiento') return [{ c: 'C1', t: 'Calentamiento observacional', s: 'Mira a tu pareja moverse', steps: [['Haz los ejercicios y observa', () => animBox(['marcha', 'sentadilla', 'zancada', 'bisagra_muslos', 'brazos_arriba', 'saltos_suaves'], 'Los 6 ejercicios') + warmTable()], ['Anota tu primera sospecha', () => ta('sospecha', 'Qué me ha llamado la atención y en qué prueba creo que se confirmará')], ['Aprende el pie trípode', () => `<p class="txt">Peso repartido entre <b>talón, base del dedo gordo y base del quinto dedo</b>. Lo usarás en todo el tren inferior.</p>` + animBox(['pie_tripode'])]] },
     { c: 'C2', t: 'Normas y método', s: 'Semáforo del dolor y el ciclo', steps: [['Lee las normas', normas], ['Entiende el método', cycleHTML]] }];
   if (b === 'reto') return [{ c: 'RF', t: 'Reto final por equipos', s: 'Un caso, 5 preguntas', steps: [['Elegid un caso', casesHTML], ['Responded las 5 preguntas', answersHTML], ['Presentad y demostrad un ejercicio', () => '<p class="txt">3 minutos por equipo. Demostrad el primer ejercicio de vuestra progresión y explicad cómo sabréis si funciona (re-test).</p>']] },
     { c: 'TS', t: 'Ticket de salida', s: 'Lo que te llevas', steps: [['Una prueba que he aprendido', () => ta('t1', 'Cómo se hace y su valor de referencia')], ['Un hallazgo mío y su re-test', () => ta('t2', 'Hallazgo, ejercicio y si cambió el re-test')], ['Lo que todavía no tengo claro', () => ta('t3', '')], ['Borra los vídeos y envía tus resultados', ticketEnd]] }];
@@ -295,7 +295,7 @@ const unitHTML = u => { const done = unitDone(u);
   <div class="stb"><div class="steps">${u.steps.map(([t, f], i) => `<div class="step ${S.steps[sid(u.c, i)] ? 'done' : ''}" data-i="${i}"><div class="sp" data-n="${i + 1}"><b>${esc(t)}</b><span class="nowtag">AHORA</span></div><div class="sc">${f()}<button type="button" class="btn ${i === u.steps.length - 1 ? 'gold' : ''} small donebtn">${S.steps[sid(u.c, i)] ? '↺ Desmarcar este paso' : i === u.steps.length - 1 ? 'Hecho · terminar' : 'Hecho · siguiente paso'}</button></div></div>`).join('')}</div></div></div>`; };
 const unitSteps = el => [...el.querySelectorAll('.step')];
 function markNow(el) { const steps = unitSteps(el); steps.forEach(s => s.classList.remove('now')); const n = steps.find(s => !s.classList.contains('done')); if (n) n.classList.add('now'); return n; }
-function openUnit(el) { el.classList.add('open'); const n = markNow(el); unitSteps(el).forEach(s => s.classList.remove('open')); (n || unitSteps(el)[0]).classList.add('open'); requestAnimationFrame(() => mountIn(el)); }
+function openUnit(el) { el.classList.add('open'); markNow(el); unitSteps(el).forEach(s => s.classList.add('open')); requestAnimationFrame(() => mountIn(el)); }
 function toggleUnit(el) { if (el.classList.contains('open')) { el.classList.remove('open'); unmountIn(el); } else openUnit(el); }
 function toggleStep(st) { const open = !st.classList.contains('open'); st.classList.toggle('open', open); if (open) requestAnimationFrame(() => mountIn(st)); else unmountIn(st); }
 function undoStep(st) {
@@ -308,11 +308,11 @@ function undoStep(st) {
 function doneStep(st) {
   if (st.classList.contains('done')) { undoStep(st); return; }
   const el = st.closest('.stn'), c = el.dataset.c, i = +st.dataset.i, id = sid(c, i);
-  S.steps[id] = true; save(); st.classList.add('done'); st.classList.remove('open'); unmountIn(st);
+  S.steps[id] = true; save(); st.classList.add('done');
   st.querySelector('.donebtn').textContent = '↺ Desmarcar este paso';
   el.querySelectorAll('.dots i')[i]?.classList.add('on');
   const n = markNow(el); refreshProgress(); if (navigator.vibrate) navigator.vibrate(12);
-  if (n) { n.classList.add('open'); requestAnimationFrame(() => { mountIn(n); n.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }); return; }
+  if (n) { n.classList.add('open'); requestAnimationFrame(() => { mountIn(n); n.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); return; }
   // unidad terminada
   el.classList.add('done'); el.classList.remove('open'); unmountIn(el);
   const { parts } = parseHash(); const b = parts[1]; const pr = blockProg(b);
