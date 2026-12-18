@@ -31,6 +31,7 @@
     <div class="tsec"><div class="tlabel">2 · Cómo está grabado</div><div class="seg seg3" id="v-view" role="radiogroup"><button type="button" data-k="auto"><b>Automático</b><small>la app lo detecta</small></button><button type="button" data-k="front"><b>De frente</b><small>valgo, pelvis</small></button><button type="button" data-k="side"><b>De lado</b><small>rodilla, cadera, tronco</small></button></div></div>
     <div class="tip" id="v-tip"></div>
     <div class="tsec row"><label class="btn gold big" for="v-file"><span class="ic">●</span> Grabar o elegir vídeo</label><input type="file" id="v-file" accept="video/*" hidden></div>
+    <div class="demo"><span>¿No tienes a nadie a mano? Prueba con un ejemplo:</span><button type="button" class="chipb" data-src="demo/sentadilla-front.mp4" data-pre="sq2">Sentadilla de frente</button><button type="button" class="chipb" data-src="demo/sentadilla-side.mp4" data-pre="sq2">Sentadilla de lado</button><button type="button" class="chipb" data-src="demo/una-pierna-mal.mp4" data-pre="sq1">A una pierna (con valgo)</button></div>
     <div class="prog" hidden id="v-prog"><div></div></div><p class="stat" id="v-st" aria-live="polite"></p>
     <div class="stage vstage" id="v-vs" hidden><video id="v-vid" playsinline muted preload="auto"></video><canvas id="v-pv" class="pv" hidden></canvas></div>
     <div id="v-out" hidden>
@@ -63,6 +64,7 @@
       PK.loadVideo(vid, fileUrl).then(() => { fit(); analyze(); }, err => { vs.hidden = true; st(err.message); });
     });
     $('#v-again').addEventListener('click', () => $('#v-file').click());
+    el.querySelectorAll('.demo [data-src]').forEach(b => b.addEventListener('click', () => { if (busy) return; const pb = el.querySelector(`#v-pre [data-k="${b.dataset.pre}"]`); if (pb) pb.click(); const vb = el.querySelector('#v-view [data-k="auto"]'); if (vb) vb.click(); APP.demoFile($('#v-file'), b.dataset.src, 'video/mp4'); }));
 
     async function analyze() {
       if (busy) return; busy = true; const prog = $('#v-prog'), bar = prog.firstElementChild; prog.hidden = false; bar.style.width = '2%';
@@ -174,7 +176,7 @@
         } else {
           r.knee = maxOf(D('knee')); r.hip = maxOf(D('hip'));
           const b = r.b; r.trunk = S.trunk[b]; r.tib = S.tib[b]; r.diff = S.diff[b];
-          r.heel = maxOf(range(r.s, r.e, 'heel').map(v => v == null ? null : v - baseHeel)) > .12;
+          { const hv = range(r.s, r.e, 'heel').filter(v => v != null).map(v => v - baseHeel); r.heel = hv.length > 2 && pct(hv, .8) > .15; }
           if (preset !== 'free') {
             if (r.diff != null && r.diff > 15 && r.knee > 45) why.push(`tronco ${Math.round(r.diff)}° más inclinado que la tibia`);
             if (r.heel) why.push('el talón se levanta');
@@ -233,11 +235,20 @@
       drawChart();
     }
     const tr = (r, i, cells) => `<tr><td><button type="button" class="rep" data-r="${i}">${i + 1}</button></td>${preset === 'free' ? '' : `<td><span class="vtag" style="background:${VC[r.v][0]}">${VC[r.v][1]}</span></td>`}${cells}</tr>`;
+    const mainErr = (w, none) => { if (!w.length) return none; const cnt = {}; const map = x => /hacia dentro/.test(x) ? 'Valgo' : /talón/.test(x) ? 'Talones arriba' : /pelvis/.test(x) ? 'Pelvis cae' : /tronco/.test(x) ? (preset === 'sq1' ? 'Tronco al lado' : 'Tronco inclinado') : 'Otra (abajo)';
+      w.forEach(x => { const k = map(x); cnt[k] = (cnt[k] || 0) + 1; }); return Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0]; };
     function saveTarget() {
       const put = window.APP && APP.setField; if (!put) return null;
-      const R = A.reps;
-      if (preset === 'sq1' && A.v === 'front' && A.stance) return { label: `Guardar valgo en R2 (${SIDE[A.stance]})`, go: rt => { const m = avg(R.map(r => r.fppa)); if (m == null) return ''; put('r2a.' + (rt ? 2 : A.stance === 'R' ? 0 : 1), String(Math.round(m))); const g = R.some(r => r.v === 'bad') ? 'Mal' : R.some(r => r.v === 'warn') ? 'Regular' : 'Bien'; put('r2.' + (rt ? 2 : A.stance === 'R' ? 0 : 1), g); return 'Guardado en R2'; } };
-      if (preset === 'sq2') return { label: 'Guardar compensaciones en R1', go: rt => { const why = [...new Set(R.flatMap(r => r.why))]; const txt = why.length ? why.join(', ') : 'sin compensaciones'; if (rt) put('r1.2', txt); else { put('r1.0', txt); } return 'Guardado en R1'; } };
+      const R = A.reps, from = (opt.from || '').toUpperCase();
+      if (from && !['R1', 'R2', 'R5'].includes(from)) { const back = from[0] === 'E', key = back ? from.toLowerCase() : from.toLowerCase() + 'n';
+        return { label: `Guardar en ${from} (anotaciones)`, go: rt => { const w = [...new Set(R.flatMap(r => r.why))]; const txt = `IA vídeo${rt ? ' re-test' : ''}: ${R.length} reps, ${w.length ? w.join(', ') : 'sin errores'}.`; const S = APP.state(); put(key, ((S[key] || '') + ' ' + txt).trim());
+          if (from === 'H3') put('h3s.' + (rt ? 2 : 0), w.length ? (w.some(x => /tronco/.test(x)) ? 'Pecho cae' : w.some(x => /talón/.test(x)) ? 'Talones arriba' : 'Otra (abajo)') : 'Bien');
+          return 'Guardado en ' + from; } }; }
+      if (preset === 'sq1' && A.v === 'front' && A.stance) return { label: `Guardar en R2 (${SIDE[A.stance]})`, go: rt => { const m = avg(R.map(r => r.fppa)); if (m == null) return ''; const c = rt ? 2 : A.stance === 'R' ? 0 : 1; put('r2a.' + c, String(Math.round(m))); const g = R.some(r => r.v === 'bad') ? 'Mal' : R.some(r => r.v === 'warn') ? 'Regular' : 'Bien'; put('r2.' + c, g); const w = R.flatMap(r => r.why); put('r2e.' + c, mainErr(w, 'Ninguno')); return 'Guardado en R2'; } };
+      if (preset === 'sq2') { const rb = A.v === 'front' || A.v === 'side'; if (!rb) return null; return { label: 'Guardar en R1', go: rt => { const w = R.flatMap(r => r.why); const c = rt ? '2' : null;
+        const val = mainErr(w, 'Sin compensar'); if (c) put('r1.2', val); else { put('r1.0', val); put('r1.1', val); }
+        const extra = [...new Set(w)]; if (extra.length > 1) { const S = APP.state(); put('r1n', ((S.r1n || '') + ' IA: ' + extra.join(', ') + '.').trim()); }
+        return 'Guardado en R1'; } }; }
       if (preset === 'land' && A.v === 'front') return { label: 'Guardar aterrizaje en R5', go: rt => { const mR = avg(R.map(r => r.vR)), mL = avg(R.map(r => r.vL)); const stiff = R.some(r => r.drop != null && r.drop < .08); const lab = v => v != null && v > 10 ? 'Valgo' : stiff ? 'Rígido' : 'Blando'; if (rt) put('r5.2', lab(Math.max(mR ?? 0, mL ?? 0))); else { put('r5.0', lab(mR)); put('r5.1', lab(mL)); } return 'Guardado en R5'; } };
       return null;
     }

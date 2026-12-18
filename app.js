@@ -1,7 +1,7 @@
 /* JR Educación · Prevención — lógica de la app */
 (() => {
 'use strict';
-const KEY = 'prevencion-practica-v1', VERSION = '18-dic · 7';
+const KEY = 'prevencion-practica-v1', VERSION = '18-dic · 8';
 let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { S = {}; }
 S.steps = S.steps || {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
@@ -26,7 +26,8 @@ async function demoFile(input, src, type) {
     const f = new File([b], src.split('/').pop(), { type }); const dt = new DataTransfer(); dt.items.add(f); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); }
   catch (e) { toast('No se pudo cargar el ejemplo: abre la app con internet una vez.'); }
 }
-window.APP = { setField, state: () => S, save, toast, beep, unlock, shareCanvas, demoFile };
+const pickFrom = (sel, from) => { if (!sel || !from) return; const p = from.toLowerCase(); const o = [...sel.options].find(x => x.value && (x.value.startsWith(p) || x.value.startsWith('*' + p))); if (o) sel.value = o.value; };
+window.APP = { pickFrom, setField, state: () => S, save, toast, beep, unlock, shareCanvas, demoFile };
 
 /* ---------- iconos ---------- */
 const IC = {
@@ -110,7 +111,7 @@ const casesHTML = () => CASES.map(c => `<div class="case${S.caso === c.c ? ' sel
 const answersHTML = () => `<ol class="small muted" style="padding-left:18px;margin:0 0 8px"><li>¿Qué problema de la teoría encaja y por qué?</li><li>¿Qué hallazgos explican la sobrecarga? Ordénalos.</li><li>¿Qué 3 pruebas repetiríais para saber si el plan funciona?</li><li>4 ejercicios en orden de progresión, con dosis.</li><li>¿Cuándo derivaríais a otro profesional?</li></ol>` + [1, 2, 3, 4, 5].map(n => `<label class="fld" style="margin-top:8px"><span>Pregunta ${n}</span><textarea data-k="q${n}" style="min-height:60px"></textarea></label>`).join('');
 const ticketEnd = () => `<label class="chk"><input type="checkbox" data-k="videos"> He borrado los vídeos de mi pareja</label><div class="row gap wrap" style="margin-top:10px"><button class="btn gold" data-act="copy">Copiar mis resultados</button><button class="btn" data-act="share">Enviar</button></div><p class="small muted" style="margin-top:8px">Pega el resumen en un mensaje o correo al profesor.</p>`;
 const toolBtn = (id, label, opt) => `<a class="toolbtn" href="#medir/${id}${opt ? '?' + new URLSearchParams(opt) : ''}">${svg(id)}${esc(label)}</a>`;
-const toolBtns = c => { const l = (window.TOOLMAP || {})[c]; return l ? `<div class="lbl2">Mídelo con la app</div><div class="toolbtns">${l.map(([id, lab, o]) => toolBtn(id, lab, o)).join('')}</div>` : ''; };
+const toolBtns = c => { const l = (window.TOOLMAP || {})[c]; return l ? `<div class="lbl2">Mídelo con la app</div><div class="toolbtns">${l.map(([id, lab, o]) => toolBtn(id, lab, Object.assign({}, o, { from: c }))).join('')}</div>` : ''; };
 const ejBox = c => { const e = EJ[c]; if (!e) return ''; return `<details class="ej" open><summary>Ejemplo resuelto · ${esc(e.n)}</summary><ol><li><b>Lo que veo</b>${esc(e.v)}</li><li><b>Cómo lo mido</b>${esc(e.m)}</li><li><b>Qué significa</b>${esc(e.s)}</li><li><b>Qué hago</b>${esc(e.h)}</li></ol></details>`; };
 const recRow = (r, first) => { const cols = r.cols || LR;
   const cells = [0, 1, 2].map(i => { const lab = esc(r.l + ' · ' + cols[i]); if (r.sel) return `<select data-k="${r.k}.${i}" aria-label="${lab}">${r.sel.map(o => `<option>${esc(o)}</option>`).join('')}</select>`; return `<input type="text" data-k="${r.k}.${i}" aria-label="${lab}" ${r.n ? 'inputmode="decimal"' : ''}>`; }).join('');

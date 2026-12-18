@@ -10,6 +10,7 @@
     <div class="seg seg4" id="j-m">${Object.entries(MODES).map(([k, [n, d]]) => `<button type="button" data-k="${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
     <div class="tip"><b>Cómo grabar.</b> Móvil quieto en el suelo o a la altura del tobillo, a 2–3 m, viendo bien los pies. Mejor a <b>60 fps</b> (Ajustes › Cámara › Grabar vídeo) o en cámara lenta. Manos en la cintura, sin doblar las rodillas en el aire.</div>
     <div class="row gap wrap"><label class="btn gold big" for="j-file"><span class="ic">●</span> Grabar o elegir vídeo</label><input type="file" id="j-file" accept="video/*" hidden>
+    <div class="demo"><span>¿No tienes a nadie a mano? Prueba con un ejemplo:</span><button type="button" class="chipb" data-src="demo/salto.mp4">Salto normal</button></div>
       <select id="j-slow" aria-label="Tipo de vídeo" style="width:auto"><option value="1">Vídeo normal</option><option value="4">Cámara lenta ×4 (120 fps)</option><option value="8">Cámara lenta ×8 (240 fps)</option></select></div>
     <div class="prog" hidden id="j-prog"><div></div></div><p class="stat" id="j-st"></p>
     <div class="stage vstage" id="j-vs" hidden><video id="j-vid" playsinline muted preload="auto"></video><canvas id="j-pv" hidden></canvas></div>
@@ -41,6 +42,7 @@
       $('#j-vs').hidden = false; $('#j-vs').classList.remove('pip'); vid.hidden = false; $('#j-pv').hidden = true;
       PK.loadVideo(vid, url).then(async () => { const s = Math.min(1, 960 / Math.max(vid.videoWidth, vid.videoHeight)); cv.width = Math.round(vid.videoWidth * s); cv.height = Math.round(vid.videoHeight * s); $('#j-seek').max = vid.duration; fps = await measureFps(); analyze(); }, err => { $('#j-vs').hidden = true; $('#j-st').textContent = err.message; }); });
     $('#j-again').addEventListener('click', () => $('#j-file').click());
+    el.querySelectorAll('.demo [data-src]').forEach(b => b.addEventListener('click', () => { if (busy) return; const mb = el.querySelector('#j-m [data-k="cmj"]'); if (mb) mb.click(); APP.demoFile($('#j-file'), b.dataset.src, 'video/mp4'); }));
     // fotogramas por segundo reales del vídeo (requestVideoFrameCallback); si no existe, 30
     async function measureFps() {
       if (!vid.requestVideoFrameCallback) return 30;
@@ -125,7 +127,7 @@
       if (tag) PK.label(cx, 8, 30 * k, tag, tag === 'EN EL AIRE' ? PK.C.blue : PK.C.gold, k * 1.2);
     }
     $('#j-save').addEventListener('click', () => { const r = calc(); if (!r.h) { APP.toast('Marca despegue y aterrizaje'); return; } const side = $('#j-side').value; if (mode === 'one' && !side) { APP.toast('Elige la pierna'); return; }
-      const S = APP.state(); S.saltos = S.saltos || []; S.saltos.push({ m: mode, h: +(r.h * 100).toFixed(1), ft: Math.round(r.ft * 1000), ct: r.ct ? Math.round(r.ct * 1000) : null, s: side || null, d: Date.now() }); APP.save(); hist(); APP.toast('Intento guardado'); });
+      const S = APP.state(); S.saltos = S.saltos || []; S.saltos.push({ m: mode, h: +(r.h * 100).toFixed(1), ft: Math.round(r.ft * 1000), ct: r.ct ? Math.round(r.ct * 1000) : null, s: side || null, d: Date.now() }); APP.save(); hist(); const h = (r.h * 100).toFixed(1).replace('.', ','); const S2 = APP.state(); if (mode === 'one') APP.setField('r5s.' + (side === 'D' ? 0 : 1), h); else APP.setField(S2['r5s.0'] ? 'r5s.2' : 'r5s.0', h); APP.toast('Intento guardado (también en R5)'); });
     function hist() {
       const S = window.APP ? APP.state() : {}; const a = S.saltos || []; if (!a.length) { $('#j-hist').innerHTML = ''; return; }
       const by = {}; a.forEach(x => (by[x.m] = by[x.m] || []).push(x));

@@ -11,13 +11,14 @@
     fppa: { n: 'Valgo', d: 'rodilla hacia dentro', pts: s => [s.h, s.k, s.a], val: a => 180 - a, fppa: 1, help: 'Foto de frente en el punto más bajo. ≤10° correcto · 10–15° revisar · >15° incorrecto.' },
     free: { n: 'Libre', d: '3 puntos', pts: s => [s.h, s.k, s.a], val: a => a, free: 1, help: 'Arrastra los 3 puntos donde quieras: ángulo en el punto central.' }
   };
-  T.photo = { title: 'Goniómetro con IA (foto)', mount(el) {
+  T.photo = { title: 'Goniómetro con IA (foto)', mount(el, opt = {}) {
     let img = null, L = null, joint = 'knee', side = 'auto', P = [], drag = -1, g0 = null, W = 1, H = 1;
     el.innerHTML = `
     <div class="seg seg4" id="p-j">${Object.entries(J).map(([k, j]) => `<button type="button" data-k="${k}"><b>${j.n}</b><small>${j.d}</small></button>`).join('')}</div>
     <div class="row gap" style="margin:8px 0"><div class="seg seg3 mini" id="p-s"><button type="button" data-k="auto"><b>Lado auto</b></button><button type="button" data-k="R"><b>Derecho</b></button><button type="button" data-k="L"><b>Izquierdo</b></button></div></div>
     <div class="tip" id="p-help"></div>
     <div class="row"><label class="btn gold big" for="p-file"><span class="ic">●</span> Hacer o elegir foto</label><input type="file" id="p-file" accept="image/*" hidden></div>
+    <div class="demo"><span>¿No tienes a nadie a mano? Prueba con un ejemplo:</span><button type="button" class="chipb" data-src="demo/sentadilla-foto.jpg">Sentadilla de lado</button></div>
     <p class="stat" id="p-st"></p>
     <div id="p-out" hidden>
       <div class="readout"><div><small id="p-name">Ángulo</small><b id="p-val">—</b></div><div id="p-ver"></div></div>
@@ -26,12 +27,13 @@
       <div class="savebox"><select id="p-to" aria-label="Guardar en"></select><button class="btn gold" id="p-save">Guardar</button><button class="btn" id="p-share">Compartir</button></div>
     </div>`;
     const $ = s => el.querySelector(s), cv = $('#p-cv'), cx = cv.getContext('2d');
-    const TARGETS = [['', 'Guardar en…'], ['r2a.0', 'R2 valgo · derecha'], ['r2a.1', 'R2 valgo · izquierda'], ['r2a.2', 'R2 valgo · re-test'], ['h1l.0', 'H1 prueba en L · dcha.'], ['h1l.1', 'H1 prueba en L · izq.'], ['h1l.2', 'H1 prueba en L · re-test'], ['h3t.0', 'H3 rotación torácica · dcha.'], ['h3t.1', 'H3 rotación torácica · izq.'], ['h3t.2', 'H3 rotación torácica · re-test']];
-    $('#p-to').innerHTML = TARGETS.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+    const TARGETS = [['', 'Guardar en…'], ['r2a.0', 'R2 valgo · derecha'], ['r2a.1', 'R2 valgo · izquierda'], ['r2a.2', 'R2 valgo · re-test'], ['r3g.0', 'R3 grados de la tibia · dcha.'], ['r3g.1', 'R3 grados de la tibia · izq.'], ['r3g.2', 'R3 grados de la tibia · re-test'], ['h1l.0', 'H1 prueba en L · dcha.'], ['h1l.1', 'H1 prueba en L · izq.'], ['h1l.2', 'H1 prueba en L · re-test'], ['h2g.0', 'H2 elevación del brazo · dcha.'], ['h2g.1', 'H2 elevación del brazo · izq.'], ['h2g.2', 'H2 elevación del brazo · re-test'], ['h3t.0', 'H3 rotación torácica · dcha.'], ['h3t.1', 'H3 rotación torácica · izq.'], ['h3t.2', 'H3 rotación torácica · re-test'], ['*e1', 'E1 postura (a las anotaciones)']];
+    $('#p-to').innerHTML = TARGETS.map(([v, n]) => `<option value="${v}">${n}</option>`).join(''); APP.pickFrom($('#p-to'), opt.from);
     const seg = (id, k) => el.querySelectorAll(id + ' button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
     const sync = () => { seg('#p-j', joint); seg('#p-s', side); $('#p-help').innerHTML = '<b>' + J[joint].n + '.</b> ' + J[joint].help; place(); };
     $('#p-j').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { joint = b.dataset.k; sync(); } });
     $('#p-s').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { side = b.dataset.k; sync(); } });
+    el.querySelectorAll('.demo [data-src]').forEach(b => b.addEventListener('click', () => { const kb = el.querySelector('#p-j [data-k="knee"]'); if (kb) kb.click(); APP.demoFile($('#p-file'), b.dataset.src, 'image/jpeg'); }));
     $('#p-file').addEventListener('change', async e => {
       const f = e.target.files && e.target.files[0]; if (!f) return; e.target.value = '';
       const url = URL.createObjectURL(f); img = new Image(); img.onload = async () => {
@@ -78,9 +80,14 @@
     cv.addEventListener('pointermove', e => { if (drag < 0) return; const p = toC(e); P[drag] = [Math.max(0, Math.min(cv.width, g0.q[0] + p[0] - g0.f[0])), Math.max(0, Math.min(cv.height, g0.q[1] + p[1] - g0.f[1]))]; draw(); });
     const up = () => { drag = -1; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     ['touchstart', 'touchmove'].forEach(t => cv.addEventListener(t, e => { if (img) e.preventDefault(); }, { passive: false }));
-    $('#p-save').addEventListener('click', () => { const k = $('#p-to').value, v = value(); if (!k) { APP.toast('Elige dónde guardarlo'); return; } if (v == null) return; APP.setField(k, String(Math.round(Math.abs(v)))); APP.toast('Guardado'); });
+    $('#p-save').addEventListener('click', () => { const k = $('#p-to').value, v = value(); if (!k) { APP.toast('Elige dónde guardarlo'); return; } if (v == null) return; const g = Math.round(Math.abs(v));
+      if (k === '*e1') { const S = APP.state(); APP.setField('e1', ((S.e1 || '') + ' Tronco ' + g + '°').trim()); APP.toast('Guardado en E1'); return; }
+      APP.setField(k, String(g)); const [f, c] = k.split('.');
+      if (f === 'r2a') { APP.setField('r2.' + c, g > 15 ? 'Mal' : g > 10 ? 'Regular' : 'Bien'); APP.setField('r2e.' + c, g > 10 ? 'Valgo' : 'Ninguno'); }
+      if (f === 'h2g') APP.setField('h2d.' + c, g >= 170 ? 'Normal' : 'No llega');
+      APP.toast('Guardado en ' + k.slice(0, 2).toUpperCase()); });
     $('#p-share').addEventListener('click', () => APP.shareCanvas(cv, 'goniometro.png'));
-    sync();
+    if (opt.joint && J[opt.joint]) joint = opt.joint; sync();
     return () => { };
   } };
 })();

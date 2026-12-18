@@ -4,7 +4,7 @@
   const fmt = (n, d = 1) => n.toFixed(d).replace('.', ',');
 
   /* ---------- Inclinómetro (sensores del móvil) ---------- */
-  T.incl = { title: 'Inclinómetro', mount(el) {
+  T.incl = { title: 'Inclinómetro', mount(el, opt = {}) {
     let mode = 'tilt', zero = 0, cur = null, held = null, on = false, hist = [], stableT = 0, alpha0 = null, lastA = null;
     const M = { tilt: ['Inclinación', 'respecto a la vertical'], rot: ['Giro', 'rotación horizontal'] };
     el.innerHTML = `
@@ -12,7 +12,7 @@
     <div class="tip" id="i-tip"></div>
     <div class="incl"><div class="dial" id="i-dial"><div class="needle" id="i-nd"></div><div class="dval"><b id="i-v">—</b><small id="i-s">pulsa Empezar</small></div></div></div>
     <div class="row gap wrap center"><button class="btn gold big" id="i-go">Empezar</button><button class="btn" id="i-zero" disabled>Poner a cero</button><button class="btn" id="i-hold" disabled>Fijar</button></div>
-    <div class="savebox"><select id="i-to" aria-label="Guardar en"><option value="">Guardar en…</option><option value="incl_dfD">Dorsiflexión (tibia) · dcha.</option><option value="incl_dfI">Dorsiflexión (tibia) · izq.</option><option value="incl_riD">Rotación interna cadera · dcha.</option><option value="incl_riI">Rotación interna cadera · izq.</option><option value="h3t.0">H3 rotación torácica · dcha.</option><option value="h3t.1">H3 rotación torácica · izq.</option><option value="h3t.2">H3 rotación torácica · re-test</option><option value="h1l.0">H1 prueba en L · dcha.</option><option value="h1l.1">H1 prueba en L · izq.</option></select><button class="btn gold" id="i-save">Guardar</button></div>
+    <div class="savebox"><select id="i-to" aria-label="Guardar en"><option value="">Guardar en…</option><option value="r3g.0">R3 grados de la tibia · dcha.</option><option value="r3g.1">R3 grados de la tibia · izq.</option><option value="r3g.2">R3 grados de la tibia · re-test</option><option value="r4g.0">R4 rotación interna · dcha.</option><option value="r4g.1">R4 rotación interna · izq.</option><option value="r4g.2">R4 rotación interna · re-test</option><option value="h1l.0">H1 prueba en L · dcha.</option><option value="h1l.1">H1 prueba en L · izq.</option><option value="h1l.2">H1 prueba en L · re-test</option><option value="h3t.0">H3 rotación torácica · dcha.</option><option value="h3t.1">H3 rotación torácica · izq.</option><option value="h3t.2">H3 rotación torácica · re-test</option><option value="*e5">E5 cadera / torácica (a las anotaciones)</option></select><button class="btn gold" id="i-save">Guardar</button></div>
     <div class="ref" id="i-ref"></div>`;
     const $ = s => el.querySelector(s);
     const tips = { tilt: '<b>Cómo usarlo.</b> Apoya el canto largo del móvil sobre el segmento (por ejemplo, la cara anterior de la tibia en la prueba de la pared). Se fija solo cuando la lectura se queda quieta 1,5 s y suena un pitido.', rot: '<b>Cómo usarlo.</b> Sentado en la cruz, sujeta el móvil plano sobre la pica en el pecho. Pulsa «Poner a cero» mirando al frente y gira: el giro se fija solo al quedarte quieto.' };
@@ -33,7 +33,12 @@
     });
     $('#i-zero').addEventListener('click', () => { if (mode === 'rot') { alpha0 = lastA; } else zero = cur ?? 0; held = null; stableT = performance.now(); render(); APP.toast('Cero puesto'); });
     $('#i-hold').addEventListener('click', () => { if (held != null) { held = null; stableT = performance.now(); } else if (cur != null) held = Math.abs(cur - zero); render(); });
-    $('#i-save').addEventListener('click', () => { const k = $('#i-to').value, v = held ?? (cur == null ? null : Math.abs(cur - zero)); if (!k) { APP.toast('Elige dónde guardarlo'); return; } if (v == null) return; APP.setField(k, String(Math.round(v))); APP.toast('Guardado'); });
+    $('#i-save').addEventListener('click', () => { const k = $('#i-to').value, v = held ?? (cur == null ? null : Math.abs(cur - zero)); if (!k) { APP.toast('Elige dónde guardarlo'); return; } if (v == null) return; const g = Math.round(v);
+      if (k === '*e5') { const S = APP.state(); APP.setField('e5', ((S.e5 || '') + ' ' + g + '°').trim()); APP.toast('Guardado en E5'); return; }
+      APP.setField(k, String(g)); const [f, c] = k.split('.');
+      if (f === 'r4g') APP.setField('r4r.' + c, g >= 35 ? 'Normal' : 'Limitada');
+      APP.toast('Guardado en ' + k.slice(0, 2).toUpperCase()); });
+    APP.pickFrom($('#i-to'), opt.from);
     sync();
     return () => { window.removeEventListener('devicemotion', onMotion); window.removeEventListener('deviceorientation', onOri); };
   } };
@@ -107,10 +112,10 @@
 
   /* ---------- Prueba de dorsiflexión en pared (calculadora) ---------- */
   T.pared = { title: 'Dorsiflexión en pared', mount(el) {
-    el.innerHTML = `<div class="tip"><b>Cómo se hace.</b> Pie mirando a la pared, alineado con una cinta métrica. Rodilla a la pared sin levantar el talón; aleja el pie hasta la distancia máxima. Mide de la pared al dedo gordo. Mejor de 2 intentos.</div>
+    el.innerHTML = `<div class="tip"><b>Cómo se hace.</b> Medio arrodillado, rodilla de atrás en el suelo y pie de delante mirando a la pared sobre una cinta métrica. Lleva la rodilla de delante a la pared sin levantar el talón; aleja el pie hasta la distancia máxima en la que aún toca. Mide del dedo gordo a la pared. Mejor de 2 intentos.</div>
     <div class="grid2"><label class="fld"><span>Derecha (cm)</span><input type="text" inputmode="decimal" data-k="r3.0" id="pw-d"></label><label class="fld"><span>Izquierda (cm)</span><input type="text" inputmode="decimal" data-k="r3.1" id="pw-i"></label><label class="fld"><span>Re-test (cm)</span><input type="text" inputmode="decimal" data-k="r3.2" id="pw-r"></label></div>
     <div id="pw-out" class="notes"></div>
-    <p class="small muted">También puedes medir los grados de la tibia con el <a href="#medir/incl">inclinómetro</a> o con una <a href="#medir/photo">foto con IA</a>.</p>
+    <p class="small muted">También puedes medir los grados de la tibia con el <a href="#medir/incl?from=R3">inclinómetro</a> o con una <a href="#medir/photo?joint=tib&from=R3">foto con IA</a>.</p>
     <div class="ref"><b>Referencia.</b> Unos 12,5 cm (≈ 45°); por debajo de 10 cm, limitada. Cada cm ≈ 3,6°. Error de la prueba: 1–1,5 cm.</div>`;
     const $ = s => el.querySelector(s), num = v => { const n = parseFloat(String(v || '').replace(',', '.')); return isFinite(n) ? n : null; };
     const S = APP.state(); el.querySelectorAll('[data-k]').forEach(i => { if (S[i.dataset.k] != null) i.value = S[i.dataset.k]; i.addEventListener('input', () => { APP.setField(i.dataset.k, i.value); calc(); }); });
