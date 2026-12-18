@@ -1,7 +1,7 @@
 /* JR Educación · Prevención — lógica de la app */
 (() => {
 'use strict';
-const KEY = 'prevencion-practica-v1', VERSION = '18-dic · 2';
+const KEY = 'prevencion-practica-v1', VERSION = '18-dic · 3';
 let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { S = {}; }
 S.steps = S.steps || {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
@@ -21,7 +21,12 @@ const setField = (k, v) => { S[k] = v; save(); document.querySelectorAll(`[data-
 const shareCanvas = (cv, name) => cv.toBlob(async b => { if (!b) return; const f = new File([b], name, { type: 'image/png' });
   try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'JR Educación' }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
-window.APP = { setField, state: () => S, save, toast, beep, unlock, shareCanvas };
+async function demoFile(input, src, type) {
+  try { toast('Cargando ejemplo…'); const r = await fetch(src); if (!r.ok) throw new Error(r.status); const b = await r.blob();
+    const f = new File([b], src.split('/').pop(), { type }); const dt = new DataTransfer(); dt.items.add(f); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); }
+  catch (e) { toast('No se pudo cargar el ejemplo: abre la app con internet una vez.'); }
+}
+window.APP = { setField, state: () => S, save, toast, beep, unlock, shareCanvas, demoFile };
 
 /* ---------- iconos ---------- */
 const IC = {
@@ -72,7 +77,7 @@ const BLK = [
 const KEYS = { rodilla: 'La rodilla suele pagar lo que no hacen la cadera y el tobillo. Se valora <b>hacia arriba y hacia abajo</b>.', hombro: 'El dolor de hombro suele explicarse por <b>movilidad, estabilidad, fuerza o técnica</b> (diap. 35). Cada estación mira una.', espalda: 'No buscamos «la estructura rota» (diap. 54): buscamos <b>qué lo provoca: flexión, extensión, rotación o carga</b> (diap. 61). Recibes un sobre con un paciente simulado: responde como dice tu tarjeta; tu pareja deduce tu intolerancia.', calentamiento: 'Antes de medir, <b>mira</b>. Escribe tu primera sospecha sobre tu pareja: luego comprobarás si las pruebas la confirman.', reto: '8 min para preparar, 3 min para presentar y demostrar un ejercicio. Después, el ticket de salida.' };
 
 const unitsOf = b => {
-  if (b === 'calentamiento') return [{ c: 'C1', t: 'Calentamiento observacional', s: 'Mira a tu pareja moverse', steps: [['Haz los ejercicios y observa', warmTable], ['Anota tu primera sospecha', () => ta('sospecha', 'Qué me ha llamado la atención y en qué prueba creo que se confirmará')], ['Aprende el pie trípode', () => `<p class="txt">Peso repartido entre <b>talón, base del dedo gordo y base del quinto dedo</b>. Lo usarás en todo el tren inferior.</p>` + animBox(['pie_tripode'])]] },
+  if (b === 'calentamiento') return [{ c: 'C1', t: 'Calentamiento observacional', s: 'Mira a tu pareja moverse', steps: [['Haz los ejercicios y observa', () => animBox(['marcha', 'sentadilla', 'zancada', 'bisagra', 'brazos_arriba', 'saltos_suaves'], 'Los 6 ejercicios') + warmTable()], ['Anota tu primera sospecha', () => ta('sospecha', 'Qué me ha llamado la atención y en qué prueba creo que se confirmará')], ['Aprende el pie trípode', () => `<p class="txt">Peso repartido entre <b>talón, base del dedo gordo y base del quinto dedo</b>. Lo usarás en todo el tren inferior.</p>` + animBox(['pie_tripode'])]] },
     { c: 'C2', t: 'Normas y método', s: 'Semáforo del dolor y el ciclo', steps: [['Lee las normas', normas], ['Entiende el método', cycleHTML]] }];
   if (b === 'reto') return [{ c: 'RF', t: 'Reto final por equipos', s: 'Un caso, 5 preguntas', steps: [['Elegid un caso', casesHTML], ['Responded las 5 preguntas', answersHTML], ['Presentad y demostrad un ejercicio', () => '<p class="txt">3 minutos por equipo. Demostrad el primer ejercicio de vuestra progresión y explicad cómo sabréis si funciona (re-test).</p>']] },
     { c: 'TS', t: 'Ticket de salida', s: 'Lo que te llevas', steps: [['Una prueba que he aprendido', () => ta('t1', 'Cómo se hace y su valor de referencia')], ['Un hallazgo mío y su re-test', () => ta('t2', 'Hallazgo, ejercicio y si cambió el re-test')], ['Lo que todavía no tengo claro', () => ta('t3', '')], ['Borra los vídeos y envía tus resultados', ticketEnd]] }];

@@ -4,6 +4,41 @@
    s? hombro (flexión), b? abducción de hombro, t? rotación de hombro, e? codo, w? muñeca. ?=R/L.
    y: elevar (m) · ax: punto anclado al suelo · float: no apoyar en el suelo · hl: segmentos en rojo. */
 window.SCENES3D = {
+/* ---------- CALENTAMIENTO ---------- */
+marcha: { t: 'Marcha y talones al glúteo', cam: 'q', az: -20,
+  figs: [{ base: { aR: 3, aL: 3, eR: 80, eL: 80 }, kfs: [
+    { ax: 'lA', d: 500, h: 200, c: 'Marcha en el sitio subiendo las rodillas a la altura de la cadera' },
+    { ax: 'lA', d: 450, h: 150, hR: 92, kR: 95, fR: 20, sR: -35, sL: 45 },
+    { ax: 'lA', d: 400, h: 50, hR: 0, kR: 0, fR: 0, sR: 0, sL: 0 },
+    { ax: 'rA', d: 450, h: 150, hL: 92, kL: 95, fL: 20, sL: -35, sR: 45, c: 'Observa: ¿la pelvis se mantiene nivelada?' },
+    { ax: 'rA', d: 400, h: 50, hL: 0, kL: 0, fL: 0, sL: 0, sR: 0 },
+    { ax: 'lA', d: 450, h: 150, hR: -12, kR: 125, fR: -20, c: 'Después, talones al glúteo' },
+    { ax: 'lA', d: 400, h: 50, hR: 0, kR: 0, fR: 0 },
+    { ax: 'rA', d: 450, h: 150, hL: -12, kL: 125, fL: -20 },
+    { ax: 'rA', d: 400, h: 300, hL: 0, kL: 0, fL: 0, c: '30 s de cada' }] }] },
+zancada: { t: 'Zancada con brazos arriba', cam: 'side', az: -18,
+  figs: [{ base: { aR: 2, aL: 2, eR: 0, eL: 0 }, kfs: [
+    { d: 500, h: 300, hR: 25, kR: 0, hL: -20, kL: 0, fR: 0, fL: -10, c: 'Un pie adelante y otro atrás, brazos arriba' },
+    { d: 400, h: 200, sR: 175, sL: 175 },
+    { d: 1600, h: 600, hR: 85, kR: 90, fR: 20, hL: -12, kL: 95, fL: -25, c: 'Baja 2 s hasta que la rodilla de atrás casi toque el suelo' },
+    { d: 1400, h: 300, hR: 25, kR: 0, fR: 0, hL: -20, kL: 0, fL: -10, c: 'Observa: ¿se arquea la lumbar? ¿la rodilla delantera se va hacia dentro?' },
+    { d: 500, h: 300, sR: 0, sL: 0, c: '8 por pierna' }] }] },
+brazos_arriba: { t: 'Brazos por encima de la cabeza', cam: 'q', az: 25,
+  figs: [{ base: { aR: 4, aL: 4, eR: 0, eL: 0 }, kfs: [
+    { d: 500, h: 400, sR: 0, sL: 0, c: 'De pie, brazos estirados a los lados' },
+    { d: 1800, h: 900, sR: 178, sL: 178, c: 'Sube los brazos por delante hasta junto a las orejas' },
+    { d: 1500, h: 300, sR: 0, sL: 0, c: 'Observa: ¿abre los brazos en «Y»? ¿se abren las costillas y se arquea la espalda?' }] }] },
+saltos_suaves: { t: 'Saltos suaves', cam: 'q', az: -10, el: -8,
+  figs: [{ base: { aR: 4, aL: 4, eR: 60, eL: 60 }, kfs: [
+    { d: 500, h: 200, c: 'Saltitos suaves en el sitio, sin parar' },
+    { d: 220, h: 40, B: 10, hR: 30, hL: 30, kR: 40, kL: 40, fR: 18, fL: 18 },
+    { d: 200, h: 40, y: .1, B: 0, hR: 2, hL: 2, kR: 2, kL: 2, fR: -30, fL: -30 },
+    { d: 220, h: 40, y: 0, B: 10, hR: 30, hL: 30, kR: 40, kL: 40, fR: 18, fL: 18, c: 'Observa: ¿aterriza blando y en silencio? ¿las rodillas se van hacia dentro?' },
+    { d: 200, h: 40, y: .1, B: 0, hR: 2, hL: 2, kR: 2, kL: 2, fR: -30, fL: -30 },
+    { d: 220, h: 40, y: 0, B: 10, hR: 30, hL: 30, kR: 40, kL: 40, fR: 18, fL: 18 },
+    { d: 200, h: 40, y: .1, B: 0, hR: 2, hL: 2, kR: 2, kL: 2, fR: -30, fL: -30 },
+    { d: 220, h: 300, y: 0, B: 10, hR: 30, hL: 30, kR: 40, kL: 40, fR: 18, fL: 18 },
+    { d: 500, h: 300, B: 0, hR: 0, hL: 0, kR: 0, kL: 0, fR: 0, fL: 0, c: '20–30 saltos' }] }] },
 caida_talon: { t: 'Caída sobre el talón', cam: 'side', az: -14, el: -3,
   figs: [{ ax: 'rA', base: { aR: 3, aL: 3 }, kfs: [
     { d: 500, h: 500, c: 'De pie y relajado' },
