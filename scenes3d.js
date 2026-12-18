@@ -294,6 +294,23 @@ ckcuest: { t: 'CKCUEST', cam: 'q', el: 30,
     { d: 380, h: 80, sR: 55, bR: -28, eR: 10 }, { d: 380, h: 80, sR: 68, bR: 18, eR: 0 },
     { d: 380, h: 80, sL: 55, bL: -28, eL: 10 }, { d: 380, h: 700, sL: 68, bL: 18, eL: 0, c: 'Cuenta los toques; 2 intentos' }] }] },
 
+dorsal_test: { t: 'Longitud del dorsal ancho', cam: 'side', az: -30, el: 18,
+  props: [{ k: 'bench', x: 0, z: -.15, w: .55, d: 2.3, h: .5 }],
+  figs: [{ ax: 'pelvis', base: { B: -90, y: .5, hR: 55, hL: 55, kR: 105, kL: 105, fR: -20, fL: -20, eR: 0, eL: 0, sR: 0, sL: 0 }, kfs: [
+    { d: 600, h: 900, c: 'Boca arriba, rodillas dobladas y la zona lumbar pegada a la camilla. Brazos estirados junto al cuerpo' },
+    { d: 1800, h: 900, sR: 178, sL: 178, c: 'Sube los dos brazos estirados por encima de la cabeza, pegados a las orejas, con el pulgar hacia arriba' },
+    { d: 400, h: 1400, c: 'Normal: los brazos llegan a la camilla y la lumbar no se despega' },
+    { d: 1200, h: 300, sR: 0, sL: 0 },
+    { d: 1800, h: 1600, sR: 150, sL: 150, tR: 60, tL: 60, c: 'Repite con el pulgar girado hacia fuera. Si se queda más alto o la lumbar se arquea para llegar, el dorsal está corto' },
+    { d: 1200, h: 300, sR: 0, sL: 0, tR: 0, tL: 0 }] }] },
+pectoral_test: { t: 'Longitud de los pectorales', cam: 'side', az: -30, el: 22,
+  props: [{ k: 'bench', x: 0, z: -.15, w: .55, d: 2.3, h: .5 }],
+  figs: [{ ax: 'pelvis', base: { B: -90, y: .5, hR: 55, hL: 55, kR: 105, kL: 105, fR: -20, fL: -20, sR: 0, sL: 0, eR: 5, eL: 5 }, kfs: [
+    { d: 600, h: 2200, c: 'Pectoral menor: brazos relajados junto al cuerpo. Tu pareja mira desde los pies si la parte de atrás del hombro toca la camilla' },
+    { d: 300, h: 1600, c: 'Corto si el hombro queda a más de 2,5 cm de la camilla (mídelo con una regla)' },
+    { d: 1600, h: 700, bR: 85, bL: 85, eR: 130, eL: 130, tR: 70, tL: 70, sR: 20, sL: 20, c: 'Pectoral mayor: manos detrás de la nuca, codos apuntando al techo' },
+    { d: 1600, h: 1600, bR: 92, bL: 92, tR: 95, tL: 95, sR: 0, sL: 0, c: 'Deja caer los codos hacia la camilla. Normal: llegan a la camilla. Corto: los codos se quedan altos' },
+    { d: 1200, h: 300, bR: 0, bL: 0, eR: 5, eL: 5, tR: 0, tL: 0, sR: 0, sL: 0 }] }] },
 pec_rincon: { t: 'Estiramiento de pectorales en rincón', cam: 'back', az: 0, el: 48,
   props: [{ k: 'wall', x: .42, z: .1, w: 1.1, h: 2, d: .06, ry: 45 }, { k: 'wall', x: -.42, z: .1, w: 1.1, h: 2, d: .06, ry: -45 }],
   figs: [{ dz: -.05, base: { bR: 88, bL: 88, eR: 90, eL: 90, tR: 90, tL: 90, sR: 8, sL: 8 }, kfs: [
